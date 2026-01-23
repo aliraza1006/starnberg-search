@@ -53,7 +53,7 @@ class MockAgent:
         self.tools = []
         self.state = state
     
-    def run(self, prompt: str):
+    async def arun(self, prompt: str):
         """Simulate agent run by calling the tool's entrypoint"""
         if self.tools:
             save_tool = self.tools[0]

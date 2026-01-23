@@ -1,16 +1,45 @@
 import json
-from typing import List, Optional
+import os
+from typing import List, Optional, Callable
 
-from ai_market_analyst.collector.agno_agent import AgnoAgent
+from agno.agent import Agent
+from agno.models.azure.openai_chat import AzureOpenAI
+
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 
 
 class QueryGenerator:
-    def __init__(self, agent: AgnoAgent, queries_per_topic: int = 3):
-        self._agent = agent
+    def __init__(
+        self, 
+        queries_per_topic: int = 3,
+        azure_openai_model_id: str = "gpt-4o-mini",
+        agent_factory: Optional[Callable[[Optional[str]], Agent]] = None
+    ):
         self._queries_per_topic = queries_per_topic
+        self._azure_openai_model_id = azure_openai_model_id
+        self._agent_factory = agent_factory or self._default_agent_factory
+    
+    def _default_agent_factory(self, instructions: Optional[str]) -> Agent:
+        api_key = os.getenv("AZURE_OPENAI_API_KEY")
+        azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
+        
+        if not api_key:
+            raise ValueError("AZURE_OPENAI_API_KEY is required")
+        if not azure_endpoint:
+            raise ValueError("AZURE_OPENAI_ENDPOINT is required")
+        
+        return Agent(
+            model=AzureOpenAI(
+                id=self._azure_openai_model_id,
+                api_key=api_key,
+                azure_endpoint=azure_endpoint,
+                api_version="2024-10-21"
+            ),
+            instructions=instructions,
+            markdown=False
+        )
 
     async def generate_queries(
         self,
@@ -21,9 +50,11 @@ class QueryGenerator:
         system_prompt = self._build_system_prompt()
         user_prompt = self._build_user_prompt(topic, company_info, expert_input)
 
-        response = await self._agent.generate(user_prompt=user_prompt, system_prompt=system_prompt)
+        agent = self._agent_factory(system_prompt)
+        response = await agent.arun(input=user_prompt)
+        response_text = response.content or ""
 
-        return self._parse_response(response)
+        return self._parse_response(response_text)
 
     def _build_system_prompt(self) -> str:
         return f"""You are a search query generator for competitive intelligence.

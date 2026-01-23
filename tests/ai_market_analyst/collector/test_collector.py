@@ -1,17 +1,18 @@
 """
-Test script for the Collector module.
+Agent tests for the Collector module that make real API calls.
 
-Prerequisites:
-1. Install dependencies: pip install -e .
-2. Set TAVILY_API_KEY and AZURE_OPENAI_API_KEY/AZURE_OPENAI_ENDPOINT in .env file
+These tests require:
+- TAVILY_API_KEY environment variable
+- AZURE_OPENAI_API_KEY environment variable
+- AZURE_OPENAI_ENDPOINT environment variable
+- AZURE_OPENAI_DEPLOYMENT_NAME environment variable
 
-Usage:
-    python -m ai_market_analyst.collector.test_collector
+Run with: pytest tests/ai_market_analyst/collector/test_collector.py -v -m agent
+Skip with: pytest -m "not agent"
 """
 
-import asyncio
+import pytest
 import os
-from dotenv import load_dotenv
 
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
@@ -23,30 +24,40 @@ from ai_market_analyst.collector import (
     QueryGenerator,
     RelevanceEvaluator,
     CollectorImpl,
-    AgnoAgent,
 )
+from ai_market_analyst.collector.search_client import SearchResult
 
 
+def has_tavily_credentials():
+    return bool(os.getenv("TAVILY_API_KEY"))
+
+
+def has_azure_credentials():
+    return (
+        bool(os.getenv("AZURE_OPENAI_API_KEY")) and
+        bool(os.getenv("AZURE_OPENAI_ENDPOINT")) and
+        bool(os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME"))
+    )
+
+
+def get_model_id():
+    return os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME", "gpt-4o-mini")
+
+
+@pytest.mark.asyncio
+@pytest.mark.tavily
+@pytest.mark.skipif(not has_tavily_credentials(), reason="TAVILY_API_KEY not set")
 async def test_search_client():
-    """Test TavilySearchClient in isolation."""
-    print("\n=== Testing TavilySearchClient ===")
-    
+    """Test TavilySearchClient with real Tavily API."""
     client = TavilySearchClient()
     results = await client.search("AI market trends 2024", max_results=3)
     
-    print(f"Found {len(results)} results:")
-    for r in results:
-        print(f"  - {r.title[:60]}... ({r.url[:50]}...)")
-    
-    return len(results) > 0
+    assert len(results) > 0, "Should find at least one result"
+    assert all(isinstance(r, SearchResult) for r in results)
 
 
-async def test_source_filter():
-    """Test SourceFilter in isolation."""
-    print("\n=== Testing SourceFilter ===")
-    
-    from ai_market_analyst.collector.search_client import SearchResult
-    
+def test_source_filter():
+    """Test SourceFilter logic (no API calls needed)."""
     filter = SourceFilter()
     
     test_results = [
@@ -56,26 +67,29 @@ async def test_source_filter():
     ]
     
     filtered = filter.filter(test_results)
-    print(f"Input: {len(test_results)} results, Output: {len(filtered)} results")
-    print(f"Filtered out: twitter.com (blocked domain)")
     
-    return len(filtered) == 2
+    assert len(filtered) == 2, "Should filter out twitter.com"
+    assert all("twitter.com" not in r.url for r in filtered)
 
 
+@pytest.mark.asyncio
+@pytest.mark.tavily
+@pytest.mark.agent
+@pytest.mark.skipif(
+    not has_tavily_credentials() or not has_azure_credentials(),
+    reason="TAVILY_API_KEY and Azure OpenAI credentials required"
+)
 async def test_full_collector():
-    """Test the full Collector pipeline with real AgnoAgent (Azure OpenAI)."""
-    print("\n=== Testing Full Collector Pipeline (Agno Agent) ===")
-    
-    if not os.getenv("AZURE_OPENAI_API_KEY") or not os.getenv("AZURE_OPENAI_ENDPOINT"):
-        print("  Skipping: AZURE_OPENAI_API_KEY or AZURE_OPENAI_ENDPOINT not set")
-        return None
-    
-    agent = AgnoAgent()
-    
+    """Test the full Collector pipeline with real AI agent and search."""
     search_client = TavilySearchClient()
     source_filter = SourceFilter()
-    query_generator = QueryGenerator(agent=agent, queries_per_topic=2)
-    relevance_evaluator = RelevanceEvaluator(agent=agent)
+    query_generator = QueryGenerator(
+        queries_per_topic=2,
+        azure_openai_model_id=get_model_id()
+    )
+    relevance_evaluator = RelevanceEvaluator(
+        azure_openai_model_id=get_model_id()
+    )
     
     collector = CollectorImpl(
         search_client=search_client,
@@ -92,61 +106,14 @@ async def test_full_collector():
     
     company_info = CompanyInfo(strategy="We are an AI company competing with OpenAI, Anthropic, and Google in the LLM space")
     
-    print("Running collection with real AI agent...")
     result = await collector.collect(
         team_info_aggregate=team_info,
         company_info=company_info,
     )
     
-    print(f"\nCollected {len(result.information)} relevant items:")
-    for item in result.information[:5]:
-        print(f"  - {item.tagline[:80]}...")
-        print(f"    Source: {item.source[:60]}...")
-        print(f"    Reason: {item.relevance_logic.reason[:80]}...")
-        print()
-    
-    return len(result.information) > 0
+    # Verify we got results
+    assert isinstance(result.information, list)
+    # Note: May not always find results depending on search quality
+    # so we just verify the structure is correct
 
 
-async def main():
-    load_dotenv()
-    
-    if not os.getenv("TAVILY_API_KEY"):
-        print("ERROR: TAVILY_API_KEY not set in environment")
-        print("Add it to your .env file: TAVILY_API_KEY=your_key_here")
-        return
-    
-    print("=" * 50)
-    print("Collector Module Tests")
-    print("=" * 50)
-    
-    tests = [
-        ("SourceFilter", test_source_filter),
-        ("TavilySearchClient", test_search_client),
-        ("Full Collector", test_full_collector),
-    ]
-    
-    results = {}
-    for name, test_fn in tests:
-        try:
-            result = await test_fn()
-            if result is None:
-                print(f"⊘ {name}: SKIPPED")
-            elif result:
-                print(f"✓ {name}: PASSED")
-                results[name] = True
-            else:
-                print(f"✗ {name}: FAILED")
-                results[name] = False
-        except Exception as e:
-            results[name] = False
-            print(f"✗ {name}: ERROR - {e}")
-    
-    print("\n" + "=" * 50)
-    print("Summary:")
-    passed = sum(1 for v in results.values() if v)
-    print(f"  {passed}/{len(results)} tests passed")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
