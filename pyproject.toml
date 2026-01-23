@@ -8,7 +8,7 @@ name = "ai-market-analyst"
 version = "0.1.0"
 description = "A modular monolith with independent systems and cron jobs"
 readme = "README.md"
-requires-python = ">=3.14" # Specifically targeting your version
+requires-python = ">=3.11" # Supporting Python 3.11+
 
 # --- SHARED DEPENDENCIES ---
 # These are installed regardless of which module you are running.
@@ -22,6 +22,9 @@ dependencies = [
 # Users can install these specifically using: pip install ".[dev]"
 [project.optional-dependencies]
 dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "PyYAML>=6.0",
 ]
 
 # --- ENTRY POINTS (CLI SCRIPTS) ---
