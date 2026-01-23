@@ -17,11 +17,16 @@ dependencies = [
     "python-dotenv",
     "pydantic",
     "agno",
+    "openai",
+    "aiofiles",
+    "pyyaml",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"
 [project.optional-dependencies]
 dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
 ]
 
 # --- ENTRY POINTS (CLI SCRIPTS) ---
