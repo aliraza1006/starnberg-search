@@ -16,7 +16,7 @@ requires-python = ">=3.14" # Specifically targeting your version
 dependencies = [
     "python-dotenv",
     "pydantic",
-    "tavily-python",
+    "agno",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"
