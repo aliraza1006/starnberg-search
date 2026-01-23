@@ -18,7 +18,6 @@ dependencies = [
     "pydantic",
 ]
 
-# --- MODULE-SPECIFIC DEPENDENCIES (EXTRAS) ---
 # Users can install these specifically using: pip install ".[dev]"
 [project.optional-dependencies]
 dev = [
