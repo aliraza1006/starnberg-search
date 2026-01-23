@@ -1,11 +1,10 @@
 # Newsletter Agent with Email Tool
-# 
+#
 # Single reasoning agent that:
 # 1. Receives ALL available information and team context
 # 2. Decides which information is relevant for the team
 # 3. Uses writeemail tool to create and save the newsletter
 #
-import os
 from pathlib import Path
 from typing import List
 from datetime import datetime
@@ -14,44 +13,44 @@ from ai_market_analyst.domain.data.team_info import TeamInfo
 from agno.agent import Agent
 
 
-def writeemail(subject: str, content: str, team_id: str) -> str:
-    """
-    Tool function that saves an email to a text file.
-    
-    Args:
-        subject: The email subject line
-        content: The email body content
-        team_id: The team identifier (used for filename)
-        
-    Returns:
-        Success message with file path
-    """
-    # Create emails directory if it doesn't exist
-    emails_dir = Path("emails")
-    emails_dir.mkdir(exist_ok=True)
-    
-    # Create filename with team_id and timestamp
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = emails_dir / f"{team_id}_{timestamp}.txt"
-    
-    # Format the email content
-    email_text = f"""Subject: {subject}
-
-{content}
-"""
-    
-    # Write to file
-    with open(filename, 'w') as f:
-        f.write(email_text)
-    
-    return f"Email saved successfully to {filename}"
-
-
 class NewsletterAgent:
     """
     Single reasoning agent that decides what information to include
     in team newsletters and uses the writeemail tool to save them.
     """
+    
+    @staticmethod
+    def writeemail(subject: str, content: str, team_id: str) -> str:
+        """
+        Tool function that saves an email to a text file.
+        
+        Args:
+            subject: The email subject line
+            content: The email body content
+            team_id: The team identifier (used for filename)
+            
+        Returns:
+            Success message with file path
+        """
+        # Create emails directory if it doesn't exist
+        emails_dir = Path("emails")
+        emails_dir.mkdir(exist_ok=True)
+        
+        # Create filename with team_id and timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = emails_dir / f"{team_id}_{timestamp}.txt"
+        
+        # Format the email content
+        email_text = f"""Subject: {subject}
+
+{content}
+"""
+        
+        # Write to file
+        with open(filename, 'w') as f:
+            f.write(email_text)
+        
+        return f"Email saved successfully to {filename}"
     
     def __init__(self):
         """Initialize the Agno agent with the writeemail tool"""
@@ -96,17 +95,14 @@ class NewsletterAgent:
         
         # Build the prompt
         parts = [
-            f"# Task: Create Newsletter for Team {team_id}",
-            "",
-            "## Team Context",
-            f"**Team ID**: {team_id}",
-            f"**Topics of Interest**: {', '.join(team_topics) if team_topics else 'Not specified'}",
-            f"**Team Interests**: {', '.join(team_interests) if team_interests else 'Not specified'}",
-            "",
-            "## Available Information",
-            "",
-            "Below is ALL available information. You must decide which items are relevant for this team.",
-            ""
+            f"""# Task: Create Newsletter for Team {team_id}
+            ## Team Context
+            **Team ID**: {team_id}
+            **Topics of Interest**: {', '.join(team_topics) if team_topics else 'Not specified'}
+            **Team Interests**: {', '.join(team_interests) if team_interests else 'Not specified'}
+            ## Available Information
+            Below is ALL available information. You must decide which items are relevant for this team.
+            """
         ]
         
         # Add all available information
@@ -121,21 +117,18 @@ class NewsletterAgent:
             ])
         
         parts.extend([
-            "---",
-            "",
-            "## Your Task",
-            "",
-            "1. Analyze the team's topics and interests",
-            "2. Review ALL available information items",
-            "3. Decide which items are relevant for this team",
-            "4. Create an engaging newsletter with:",
-            "   - A compelling subject line",
-            "   - Professional and friendly tone",
-            "   - Clear explanations of why each item matters to the team",
-            "   - Proper formatting and structure",
-            "5. Use the writeemail tool to save the newsletter",
-            "",
-            f"Call writeemail(subject='...', content='...', team_id='{team_id}')"
+            f"""---
+            ## Your Task
+            1. Analyze the team's topics and interests
+            2. Review ALL available information items
+            3. Decide which items are relevant for this team
+            4. Create an engaging newsletter with:
+                - A compelling subject line
+                - Professional and friendly tone
+                - Clear explanations of why each item matters to the team
+                - Proper formatting and structure
+                - Use the writeemail tool to save the newsletter
+                - Call writeemail(subject='...', content='...', team_id='{team_id}')"""
         ])
         
         return "\n".join(parts)
@@ -170,6 +163,6 @@ Guidelines:
 - Format content with proper markdown for readability
 
 Remember: You MUST call the writeemail tool to complete your task.""",
-            tools=[writeemail],
+            tools=[NewsletterAgent.writeemail],
             markdown=True
         )
