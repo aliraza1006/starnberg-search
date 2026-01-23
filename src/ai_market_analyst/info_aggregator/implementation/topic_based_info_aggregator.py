@@ -229,7 +229,7 @@ IMPORTANT: Call save_topic_assignments with ALL teams in a single call. Use the 
 Focus on topics that would be useful for finding relevant competitors and market information.
 """
         
-        agent.run(prompt)
+        await agent.arun(prompt)
         
         updated_aggregate = self._merge_tracker_with_aggregate(
             existing_aggregate,

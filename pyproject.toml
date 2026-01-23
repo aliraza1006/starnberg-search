@@ -17,6 +17,7 @@ dependencies = [
     "python-dotenv",
     "pydantic",
     "agno",
+    "tavily-python",
     "openai",
     "aiofiles",
     "pyyaml",
