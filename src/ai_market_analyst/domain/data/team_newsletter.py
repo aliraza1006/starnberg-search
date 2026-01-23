@@ -6,8 +6,4 @@ class TeamNewsletter(BaseModel):
     """Represents a newsletter for a specific team with their relevant information"""
     team_id: str
     relevant_info: List[RelevantInfo]
-    
-    # Optional fields that get populated during the writing process
-    draft: str | None = None
-    critique: str | None = None
-    final_content: str | None = None
+    final_content: str 

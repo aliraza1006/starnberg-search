@@ -20,7 +20,7 @@ class NewsletterAgent:
     """
     
     @staticmethod
-    def writeemail(subject: str, content: str, team_id: str) -> str:
+    def _writeemail(subject: str, content: str, team_id: str) -> str:
         """
         Tool function that saves an email to a text file.
         
@@ -163,6 +163,6 @@ Guidelines:
 - Format content with proper markdown for readability
 
 Remember: You MUST call the writeemail tool to complete your task.""",
-            tools=[NewsletterAgent.writeemail],
+            tools=[NewsletterAgent._writeemail],
             markdown=True
         )

@@ -18,11 +18,7 @@ Architecture:
 from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
 
-# Expose writeemail as a module-level function for convenience
-writeemail = NewsletterAgent.writeemail
-
 __all__ = [
     'NewsletterDisseminationEngine',
     'NewsletterAgent', 
-    'writeemail'
 ]
