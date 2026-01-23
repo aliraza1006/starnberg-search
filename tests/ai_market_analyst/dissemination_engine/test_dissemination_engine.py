@@ -2,7 +2,7 @@
 Test suite for the dissemination engine with reasoning agent.
 
 Tests cover:
-1. writeemail tool function
+1. _write_email tool function
 2. NewsletterAgent processing
 3. DisseminationEngine orchestration
 """
@@ -19,12 +19,14 @@ from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
 from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
-# For backwards compatibility in tests, create a reference to the static method
-writeemail = NewsletterAgent.writeemail
+# Helper to call the private method without initializing Agent
+def _write_email(*args, **kwargs):
+    agent = NewsletterAgent.__new__(NewsletterAgent)
+    return NewsletterAgent._write_email(agent, *args, **kwargs)
 
 
 class TestWriteEmailTool:
-    """Test the writeemail tool function"""
+    """Test the _write_email tool function"""
 
     def setup_method(self):
         """Clean up emails directory before each test"""
@@ -40,8 +42,8 @@ class TestWriteEmailTool:
             for file in emails_dir.glob("*.txt"):
                 file.unlink()
 
-    def test_writeemail_creates_directory(self, tmp_path):
-        """Test that writeemail creates emails directory if it doesn't exist"""
+    def test_write_email_creates_directory(self, tmp_path):
+        """Test that _write_email creates emails directory if it doesn't exist"""
         emails_dir = Path("emails")
         if emails_dir.exists():
             for file in emails_dir.glob("*.txt"):
@@ -50,7 +52,7 @@ class TestWriteEmailTool:
         
         assert not emails_dir.exists()
         
-        result = writeemail(
+        result = _write_email(
             subject="Test Subject",
             content="Test Content",
             team_id="test-team"
@@ -58,13 +60,13 @@ class TestWriteEmailTool:
         
         assert emails_dir.exists()
     
-    def test_writeemail_formats_content_correctly(self):
+    def test_write_email_formats_content_correctly(self):
         """Test that email content is formatted correctly"""
         subject = "Weekly Newsletter"
         content = "This is the newsletter content"
         team_id = "backend-team"
         
-        result = writeemail(subject, content, team_id)
+        result = _write_email(subject, content, team_id)
         
         # Find the created file
         emails_dir = Path("emails")
@@ -79,14 +81,14 @@ class TestWriteEmailTool:
         assert content in file_content
         assert file_content.startswith("Subject:")
     
-    def test_writeemail_generates_unique_filenames(self):
+    def test_write_email_generates_unique_filenames(self):
         """Test that multiple emails generate unique filenames"""
         import time
         team_id = "test-team"
         
-        result1 = writeemail("Subject 1", "Content 1", team_id)
+        result1 = _write_email("Subject 1", "Content 1", team_id)
         time.sleep(1.1)  # Wait to ensure different timestamps
-        result2 = writeemail("Subject 2", "Content 2", team_id)
+        result2 = _write_email("Subject 2", "Content 2", team_id)
         
         emails_dir = Path("emails")
         files = list(emails_dir.glob(f"{team_id}_*.txt"))
@@ -96,9 +98,9 @@ class TestWriteEmailTool:
         if len(files) == 2:
             assert files[0].name != files[1].name
     
-    def test_writeemail_returns_success_message(self):
-        """Test that writeemail returns a success message"""
-        result = writeemail(
+    def test_write_email_returns_success_message(self):
+        """Test that _write_email returns a success message"""
+        result = _write_email(
             subject="Test",
             content="Content",
             team_id="test-team"
@@ -108,9 +110,9 @@ class TestWriteEmailTool:
         assert "test-team" in result
         assert ".txt" in result
 
-    def test_writeemail_handles_empty_subject(self):
-        """Test that writeemail handles empty subject line"""
-        result = writeemail(
+    def test_write_email_handles_empty_subject(self):
+        """Test that _write_email handles empty subject line"""
+        result = _write_email(
             subject="",
             content="Some content here",
             team_id="empty-subject-team"
@@ -126,9 +128,9 @@ class TestWriteEmailTool:
             content = f.read()
         assert "Subject: " in content  # Subject line exists even if empty
 
-    def test_writeemail_handles_empty_content(self):
-        """Test that writeemail handles empty content body"""
-        result = writeemail(
+    def test_write_email_handles_empty_content(self):
+        """Test that _write_email handles empty content body"""
+        result = _write_email(
             subject="Newsletter Update",
             content="",
             team_id="empty-content-team"
@@ -140,8 +142,8 @@ class TestWriteEmailTool:
         files = list(emails_dir.glob("empty-content-team_*.txt"))
         assert len(files) == 1
 
-    def test_writeemail_handles_special_characters_in_content(self):
-        """Test that writeemail handles special characters in content"""
+    def test_write_email_handles_special_characters_in_content(self):
+        """Test that _write_email handles special characters in content"""
         special_content = """
         ## Headlines
         - Item 1: <script>alert('test')</script>
@@ -150,7 +152,7 @@ class TestWriteEmailTool:
         - Unicode: 日本語 中文 한국어 🎉
         """
 
-        result = writeemail(
+        result = _write_email(
             subject="Special Characters Test",
             content=special_content,
             team_id="special-chars"
@@ -167,11 +169,11 @@ class TestWriteEmailTool:
         assert "日本語" in saved_content
         assert "🎉" in saved_content
 
-    def test_writeemail_handles_very_long_content(self):
-        """Test that writeemail handles very long content"""
+    def test_write_email_handles_very_long_content(self):
+        """Test that _write_email handles very long content"""
         long_content = "A" * 100000  # 100KB of content
 
-        result = writeemail(
+        result = _write_email(
             subject="Long Content Test",
             content=long_content,
             team_id="long-content-team"
@@ -187,9 +189,9 @@ class TestWriteEmailTool:
             saved_content = f.read()
         assert len(saved_content) > 100000
 
-    def test_writeemail_handles_multiline_subject(self):
-        """Test that writeemail handles newlines in subject (edge case)"""
-        result = writeemail(
+    def test_write_email_handles_multiline_subject(self):
+        """Test that _write_email handles newlines in subject (edge case)"""
+        result = _write_email(
             subject="Subject Line\nWith Newline",
             content="Normal content",
             team_id="multiline-subject"
@@ -285,7 +287,7 @@ class TestNewsletterAgent:
         agent = NewsletterAgent()
         prompt = agent._prepare_prompt(sample_team, sample_info)
         
-        assert 'writeemail' in prompt
+        assert '_write_email' in prompt
         assert 'Analyze' in prompt or 'analyze' in prompt
         assert 'relevant' in prompt
     
@@ -314,7 +316,7 @@ class TestNewsletterAgent:
         assert 'Python' in prompt
 
         # Should have the task instructions even with no info
-        assert 'writeemail' in prompt
+        assert '_write_email' in prompt
         assert 'Available Information' in prompt
 
     def test_prepare_prompt_with_missing_team_keys(self):
@@ -360,7 +362,7 @@ class TestNewsletterAgent:
 
         # Should use 'unknown' as default team_id
         assert 'unknown' in prompt
-        assert 'writeemail' in prompt
+        assert '_write_email' in prompt
 
     def test_prepare_prompt_with_single_info_item(self, sample_team):
         """Test prompt generation with exactly one info item"""
@@ -551,10 +553,11 @@ class TestDisseminationEngine:
             assert isinstance(results[0], TeamNewsletter)
             assert results[0].final_content == "Email sent successfully"
 
-            # Second should have error (no final_content, empty relevant_info)
+            # Second should have error content and empty relevant_info
             assert isinstance(results[1], TeamNewsletter)
             assert results[1].relevant_info == []
-            assert results[1].final_content is None
+            assert "Error processing team frontend-team" in results[1].final_content
+            assert "Agent error" in results[1].final_content
 
     @pytest.mark.asyncio
     async def test_orchestrator_with_empty_teams_list(self, sample_info_to_send):
@@ -606,7 +609,7 @@ class TestDisseminationEngine:
             for result in results:
                 assert isinstance(result, TeamNewsletter)
                 assert result.relevant_info == []
-                assert result.final_content is None
+                assert result.final_content.startswith("Error processing team")
 
     @pytest.mark.asyncio
     async def test_orchestrator_team_processor_raises_exception(self, sample_info_to_send):
@@ -820,9 +823,9 @@ class TestIntegration:
         # Create engine
         engine = NewsletterDisseminationEngine(team_processor)
         
-        # Mock the agent to actually call writeemail
+        # Mock the agent to actually call _write_email
         def mock_process_team(team, all_info):
-            return writeemail(
+            return _write_email(
                 subject="Test Newsletter",
                 content="This is a test email",
                 team_id=team.data['team_id']
@@ -894,17 +897,19 @@ class TestIntegration:
 
         engine = NewsletterDisseminationEngine(team_processor)
 
-        # Track calls and create emails
+        # Track calls and create emails only for relevant teams
         calls_made = []
 
         def mock_process_team(team, all_info):
             team_id = team.data['team_id']
             calls_made.append(team_id)
-            return writeemail(
-                subject=f"Newsletter for {team_id}",
-                content=f"Content tailored for {team_id}",
-                team_id=team_id
-            )
+            if team_id in ['alpha-team', 'beta-team']:
+                return _write_email(
+                    subject=f"Newsletter for {team_id}",
+                    content=f"Content tailored for {team_id}",
+                    team_id=team_id
+                )
+            return "No relevant information for this team."
 
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(info)
@@ -913,11 +918,13 @@ class TestIntegration:
         assert len(results) == 3
         assert calls_made == ['alpha-team', 'beta-team', 'gamma-team']
 
-        # Verify all emails created
+        # Verify emails created only for relevant teams
         emails_dir = Path("emails")
-        for team_id in ['alpha-team', 'beta-team', 'gamma-team']:
+        for team_id in ['alpha-team', 'beta-team']:
             files = list(emails_dir.glob(f"{team_id}_*.txt"))
             assert len(files) == 1
+        gamma_files = list(emails_dir.glob("gamma-team_*.txt"))
+        assert len(gamma_files) == 0
 
     @pytest.mark.asyncio
     @pytest.mark.integration
@@ -949,7 +956,7 @@ class TestIntegration:
             team_id = team.data['team_id']
             if 'fail' in team_id:
                 raise Exception(f"Processing failed for {team_id}")
-            return writeemail(
+            return _write_email(
                 subject=f"Newsletter for {team_id}",
                 content="Success content",
                 team_id=team_id
@@ -962,6 +969,7 @@ class TestIntegration:
         assert len(results) == 3
         assert results[0].final_content is not None  # success
         assert results[1].relevant_info == []  # error
+        assert "Processing failed for fail-team" in results[1].final_content
         assert results[2].final_content is not None  # success
 
         # Only successful teams should have emails
@@ -993,11 +1001,7 @@ class TestIntegration:
 
         def mock_process_team(team, all_info):
             assert all_info == []  # Verify empty list is passed
-            return writeemail(
-                subject="No Updates This Week",
-                content="There are no relevant updates for your team this week.",
-                team_id=team.data['team_id']
-            )
+            return "No relevant information for this team."
 
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(empty_info)
@@ -1006,14 +1010,10 @@ class TestIntegration:
         assert isinstance(results[0], TeamNewsletter)
         assert results[0].final_content is not None
 
-        # Verify "no updates" email was created
+        # Verify no email was created
         emails_dir = Path("emails")
         files = list(emails_dir.glob("lonely-team_*.txt"))
-        assert len(files) == 1
-
-        with open(files[0], 'r') as f:
-            content = f.read()
-        assert "No Updates" in content
+        assert len(files) == 0
 
 
 class TestPromptFormatting:

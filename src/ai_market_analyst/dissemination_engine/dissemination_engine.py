@@ -18,7 +18,7 @@ class NewsletterDisseminationEngine(DisseminationEngine):
     3. For each team:
        - Agent receives ALL information and team context
        - Agent decides what's relevant
-       - Agent creates and saves email using writeemail tool
+       - Agent creates and saves email using _write_email tool when relevant
     """
 
     def __init__(self, team_processor: TeamInfoProcessor):
@@ -55,10 +55,12 @@ class NewsletterDisseminationEngine(DisseminationEngine):
                     final_content=result
                 ))
             except Exception as e:
-                print(f"Error processing team {team_id}: {e}")
+                error_message = f"Error processing team {team_id}: {e}"
+                print(error_message)
                 results.append(TeamNewsletter(
                     team_id=team_id,
-                    relevant_info=[]
+                    relevant_info=[],
+                    final_content=error_message
                 ))
 
         return results

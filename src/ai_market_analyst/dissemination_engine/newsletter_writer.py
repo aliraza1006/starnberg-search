@@ -3,7 +3,7 @@
 # Single reasoning agent that:
 # 1. Receives ALL available information and team context
 # 2. Decides which information is relevant for the team
-# 3. Uses writeemail tool to create and save the newsletter
+# 3. Uses _write_email tool to create and save the newsletter when relevant
 #
 from pathlib import Path
 from typing import List
@@ -11,16 +11,16 @@ from datetime import datetime
 from ai_market_analyst.domain.data.collected_information import RelevantInfo
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from agno.agent import Agent
+from agno.models.azure.openai_chat import AzureOpenAI
 
 
 class NewsletterAgent:
     """
     Single reasoning agent that decides what information to include
-    in team newsletters and uses the writeemail tool to save them.
+    in team newsletters and uses the _write_email tool to save them when relevant.
     """
     
-    @staticmethod
-    def _writeemail(subject: str, content: str, team_id: str) -> str:
+    def _write_email(self, subject: str, content: str, team_id: str) -> str:
         """
         Tool function that saves an email to a text file.
         
@@ -53,13 +53,13 @@ class NewsletterAgent:
         return f"Email saved successfully to {filename}"
     
     def __init__(self):
-        """Initialize the Agno agent with the writeemail tool"""
+        """Initialize the Agno agent with the _write_email tool"""
         self.agent = self._create_agent()
     
     def process_team(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:
         """
         Process one team: analyze all available info, decide what's relevant,
-        and create an email using the writeemail tool.
+        and create an email using the _write_email tool when relevant.
         
         Args:
             team: The team information (includes topics, interests, etc.)
@@ -71,7 +71,7 @@ class NewsletterAgent:
         # Prepare the prompt for the agent
         prompt = self._prepare_prompt(team, all_info)
         
-        # Run the agent (it will decide what to include and call writeemail)
+        # Run the agent (it will decide what to include and call _write_email when relevant)
         result = self.agent.run(prompt)
         
         return result.content
@@ -127,20 +127,22 @@ class NewsletterAgent:
                 - Professional and friendly tone
                 - Clear explanations of why each item matters to the team
                 - Proper formatting and structure
-                - Use the writeemail tool to save the newsletter
-                - Call writeemail(subject='...', content='...', team_id='{team_id}')"""
+                - Only call _write_email if at least one item is relevant
+                - Call _write_email(subject='...', content='...', team_id='{team_id}') when relevant
+                - If nothing is relevant, do NOT call _write_email; reply with a brief note"""
         ])
         
         return "\n".join(parts)
     
     def _create_agent(self) -> Agent:
         """
-        Create the Agno agent with the writeemail tool.
+        Create the Agno agent with the _write_email tool.
         
         Returns:
             Configured Agno Agent with email writing capabilities
         """
         return Agent(
+            model=AzureOpenAI(id="gpt-5-mini"),
             name="Newsletter Agent",
             role="Technical Newsletter Creator",
             instructions="""You are an expert technical newsletter creator. Your job is to:
@@ -153,16 +155,16 @@ class NewsletterAgent:
    - Explain why each piece of information matters to the team
    - Include source links
    - Are well-structured and easy to read
-4. **Use the Tool**: Call writeemail with the subject and content you create
+4. **Use the Tool**: Call _write_email with the subject and content you create when there is at least one relevant item
 
 Guidelines:
 - Only include information that's truly relevant to the team's interests
-- If nothing is relevant, create a brief email explaining that
+- If nothing is relevant, respond briefly and do not call _write_email
 - Keep newsletters concise but informative
 - Focus on actionable insights and practical value
 - Format content with proper markdown for readability
 
-Remember: You MUST call the writeemail tool to complete your task.""",
-            tools=[NewsletterAgent._writeemail],
+Remember: Call _write_email only when you have relevant content; otherwise do not call the tool.""",
+            tools=[self._write_email],
             markdown=True
         )
