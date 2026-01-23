@@ -5,5 +5,5 @@ from typing import List
 
 class TeamInfoProcessor(ABC):
     @abstractmethod
-    def get_info_about_all_teams(self) -> List[TeamInfo]:
+    async def get_info_about_all_teams(self) -> List[TeamInfo]:
         pass

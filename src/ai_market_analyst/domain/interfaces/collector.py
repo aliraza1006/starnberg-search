@@ -7,7 +7,7 @@ from ai_market_analyst.domain.data.collected_information import CollectedInforma
 
 class Collector(ABC):
     @abstractmethod
-    def collect(
+    async def collect(
         self, 
         team_info_aggregate: TeamInfoAggregate,
         expert_input: Optional[ExpertInput],
