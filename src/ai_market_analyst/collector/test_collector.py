@@ -3,8 +3,7 @@ Test script for the Collector module.
 
 Prerequisites:
 1. Install dependencies: pip install -e .
-2. Set TAVILY_API_KEY in .env file
-3. Provide an Agent implementation (or use the MockAgent below for basic testing)
+2. Set TAVILY_API_KEY and AZURE_OPENAI_API_KEY/AZURE_OPENAI_ENDPOINT in .env file
 
 Usage:
     python -m ai_market_analyst.collector.test_collector
@@ -14,7 +13,6 @@ import asyncio
 import os
 from dotenv import load_dotenv
 
-from ai_market_analyst.domain.interfaces.agent import Agent
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.company_info import CompanyInfo
@@ -25,28 +23,8 @@ from ai_market_analyst.collector import (
     QueryGenerator,
     RelevanceEvaluator,
     CollectorImpl,
+    AgnoAgent,
 )
-
-
-class MockAgent(Agent):
-    """Simple mock agent for testing - returns competitor-focused responses."""
-
-    async def generate(self, user_prompt: str, system_prompt: str | None = None) -> str:
-        if "competitive intelligence" in (system_prompt or "").lower() and "search query" in (system_prompt or "").lower():
-            return '["OpenAI GPT-5 announcement 2024", "Anthropic Claude pricing update", "Google Gemini product launch"]'
-        
-        if "competitive intelligence" in (system_prompt or "").lower() and "relevance evaluator" in (system_prompt or "").lower():
-            return """{
-                "is_relevant": true,
-                "tagline": "Competitor announces major product update with new pricing tier",
-                "reason": "This represents a competitive threat - competitor is expanding market reach with aggressive pricing",
-                "relevant_topics": ["Competitor Pricing", "Product Launch"]
-            }"""
-        
-        return "{}"
-
-    async def chat(self, messages: list[dict[str, str]]) -> str:
-        return "{}"
 
 
 async def test_search_client():
@@ -85,10 +63,14 @@ async def test_source_filter():
 
 
 async def test_full_collector():
-    """Test the full Collector pipeline."""
-    print("\n=== Testing Full Collector Pipeline ===")
+    """Test the full Collector pipeline with real AgnoAgent (Azure OpenAI)."""
+    print("\n=== Testing Full Collector Pipeline (Agno Agent) ===")
     
-    agent = MockAgent()
+    if not os.getenv("AZURE_OPENAI_API_KEY") or not os.getenv("AZURE_OPENAI_ENDPOINT"):
+        print("  Skipping: AZURE_OPENAI_API_KEY or AZURE_OPENAI_ENDPOINT not set")
+        return None
+    
+    agent = AgnoAgent()
     
     search_client = TavilySearchClient()
     source_filter = SourceFilter()
@@ -104,13 +86,13 @@ async def test_full_collector():
     )
     
     team_info = TeamInfoAggregate(
-        topics=[Topic(name="AI Market Trends")],
-        teams_by_topic={"AI Market Trends": ["team-1"]},
+        topics=[Topic(name="OpenAI competitor moves")],
+        teams_by_topic={"OpenAI competitor moves": ["team-1"]},
     )
     
-    company_info = CompanyInfo(strategy="Focus on AI and machine learning solutions")
+    company_info = CompanyInfo(strategy="We are an AI company competing with OpenAI, Anthropic, and Google in the LLM space")
     
-    print("Running collection...")
+    print("Running collection with real AI agent...")
     result = await collector.collect(
         team_info_aggregate=team_info,
         company_info=company_info,
@@ -118,9 +100,9 @@ async def test_full_collector():
     
     print(f"\nCollected {len(result.information)} relevant items:")
     for item in result.information[:5]:
-        print(f"  - {item.tagline[:60]}...")
-        print(f"    Source: {item.source[:50]}...")
-        print(f"    Reason: {item.relevance_logic.reason[:60]}...")
+        print(f"  - {item.tagline[:80]}...")
+        print(f"    Source: {item.source[:60]}...")
+        print(f"    Reason: {item.relevance_logic.reason[:80]}...")
         print()
     
     return len(result.information) > 0
@@ -147,8 +129,15 @@ async def main():
     results = {}
     for name, test_fn in tests:
         try:
-            results[name] = await test_fn()
-            print(f"✓ {name}: PASSED" if results[name] else f"✗ {name}: FAILED")
+            result = await test_fn()
+            if result is None:
+                print(f"⊘ {name}: SKIPPED")
+            elif result:
+                print(f"✓ {name}: PASSED")
+                results[name] = True
+            else:
+                print(f"✗ {name}: FAILED")
+                results[name] = False
         except Exception as e:
             results[name] = False
             print(f"✗ {name}: ERROR - {e}")

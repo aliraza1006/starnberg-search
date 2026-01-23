@@ -1,7 +1,7 @@
 import json
 from typing import Optional, List
 
-from ai_market_analyst.domain.interfaces.agent import Agent
+from ai_market_analyst.collector.agno_agent import AgnoAgent
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.expert_input import ExpertInput
@@ -10,7 +10,7 @@ from ai_market_analyst.collector.search_client import SearchResult
 
 
 class RelevanceEvaluator:
-    def __init__(self, agent: Agent):
+    def __init__(self, agent: AgnoAgent):
         self._agent = agent
 
     async def evaluate(

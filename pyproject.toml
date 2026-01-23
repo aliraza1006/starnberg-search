@@ -17,6 +17,8 @@ dependencies = [
     "python-dotenv",
     "pydantic",
     "agno",
+    "tavily-python",
+    "openai",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"

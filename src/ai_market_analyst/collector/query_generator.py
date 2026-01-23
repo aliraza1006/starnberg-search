@@ -1,14 +1,14 @@
 import json
 from typing import List, Optional
 
-from ai_market_analyst.domain.interfaces.agent import Agent
+from ai_market_analyst.collector.agno_agent import AgnoAgent
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 
 
 class QueryGenerator:
-    def __init__(self, agent: Agent, queries_per_topic: int = 3):
+    def __init__(self, agent: AgnoAgent, queries_per_topic: int = 3):
         self._agent = agent
         self._queries_per_topic = queries_per_topic
 
