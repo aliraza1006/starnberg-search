@@ -15,8 +15,12 @@ from unittest.mock import Mock, patch, MagicMock
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
 from ai_market_analyst.domain.data.team_info import TeamInfo
-from ai_market_analyst.dissemination_engine.newsletter_writer import writeemail, NewsletterAgent
-from ai_market_analyst.dissemination_engine.dissemination_engine import DisseminationEngine
+from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
+from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
+from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
+
+# For backwards compatibility in tests, create a reference to the static method
+writeemail = NewsletterAgent.writeemail
 
 
 class TestWriteEmailTool:
@@ -427,7 +431,7 @@ class TestNewsletterAgent:
 
 
 class TestDisseminationEngine:
-    """Test the DisseminationEngine orchestrator"""
+    """Test the NewsletterDisseminationEngine orchestrator"""
     
     @pytest.fixture
     def sample_info_to_send(self):
@@ -471,24 +475,23 @@ class TestDisseminationEngine:
         ]
         return processor
     
-    def test_engine_initialization(self, sample_info_to_send, mock_team_processor):
-        """Test that DisseminationEngine initializes correctly"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+    def test_engine_initialization(self, mock_team_processor):
+        """Test that NewsletterDisseminationEngine initializes correctly"""
+        engine = NewsletterDisseminationEngine(mock_team_processor)
         
-        assert engine.info_to_be_sent_out == sample_info_to_send
         assert engine.team_processor == mock_team_processor
         assert isinstance(engine.newsletter_agent, NewsletterAgent)
     
     @pytest.mark.asyncio
     async def test_orchestrator_processes_all_teams(self, sample_info_to_send, mock_team_processor):
         """Test that orchestrator processes all teams"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
         
         # Mock the agent's process_team method
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
             
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
             
             # Should process 2 teams
             assert len(results) == 2
@@ -497,12 +500,12 @@ class TestDisseminationEngine:
     @pytest.mark.asyncio
     async def test_orchestrator_passes_all_info_to_agent(self, sample_info_to_send, mock_team_processor):
         """Test that ALL information is passed to the agent for each team"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
         
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
             
-            await engine.dissemination_orchestrator()
+            await engine.disseminate(sample_info_to_send)
             
             # Check that both calls received the same full list of info
             call_args_list = mock_process.call_args_list
@@ -514,24 +517,23 @@ class TestDisseminationEngine:
     @pytest.mark.asyncio
     async def test_orchestrator_returns_success_results(self, sample_info_to_send, mock_team_processor):
         """Test that orchestrator returns success results for each team"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
         
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email saved to emails/backend-team_123.txt"
             
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
             
-            # Check result structure
+            # Check result structure - now returns TeamNewsletter objects
             for result in results:
-                assert 'team_id' in result
-                assert 'status' in result
-                assert 'message' in result
-                assert result['status'] == 'success'
+                assert isinstance(result, TeamNewsletter)
+                assert result.team_id is not None
+                assert result.final_content is not None
     
     @pytest.mark.asyncio
     async def test_orchestrator_handles_errors_gracefully(self, sample_info_to_send, mock_team_processor):
         """Test that orchestrator handles errors without stopping"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             # First team succeeds, second fails
@@ -540,17 +542,19 @@ class TestDisseminationEngine:
                 Exception("Agent error")
             ]
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             # Should have results for both teams
             assert len(results) == 2
 
             # First should succeed
-            assert results[0]['status'] == 'success'
+            assert isinstance(results[0], TeamNewsletter)
+            assert results[0].final_content == "Email sent successfully"
 
-            # Second should have error
-            assert results[1]['status'] == 'error'
-            assert 'Agent error' in results[1]['message']
+            # Second should have error (no final_content, empty relevant_info)
+            assert isinstance(results[1], TeamNewsletter)
+            assert results[1].relevant_info == []
+            assert results[1].final_content is None
 
     @pytest.mark.asyncio
     async def test_orchestrator_with_empty_teams_list(self, sample_info_to_send):
@@ -558,10 +562,10 @@ class TestDisseminationEngine:
         empty_team_processor = Mock()
         empty_team_processor.get_info_about_all_teams.return_value = []
 
-        engine = DisseminationEngine(sample_info_to_send, empty_team_processor)
+        engine = NewsletterDisseminationEngine(empty_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             # Should return empty list
             assert results == []
@@ -573,12 +577,12 @@ class TestDisseminationEngine:
         """Test orchestrator when no information is available"""
         empty_info = InfoToBeSentOut(information=[])
 
-        engine = DisseminationEngine(empty_info, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "No relevant information"
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(empty_info)
 
             # Should still process all teams
             assert len(results) == 2
@@ -590,18 +594,19 @@ class TestDisseminationEngine:
     @pytest.mark.asyncio
     async def test_orchestrator_all_teams_fail(self, sample_info_to_send, mock_team_processor):
         """Test orchestrator when all teams fail"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.side_effect = Exception("Agent crashed")
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             # Should have error results for all teams
             assert len(results) == 2
             for result in results:
-                assert result['status'] == 'error'
-                assert 'Agent crashed' in result['message']
+                assert isinstance(result, TeamNewsletter)
+                assert result.relevant_info == []
+                assert result.final_content is None
 
     @pytest.mark.asyncio
     async def test_orchestrator_team_processor_raises_exception(self, sample_info_to_send):
@@ -609,11 +614,11 @@ class TestDisseminationEngine:
         failing_processor = Mock()
         failing_processor.get_info_about_all_teams.side_effect = Exception("Database connection failed")
 
-        engine = DisseminationEngine(sample_info_to_send, failing_processor)
+        engine = NewsletterDisseminationEngine(failing_processor)
 
         # Should propagate the exception
         with pytest.raises(Exception) as exc_info:
-            await engine.dissemination_orchestrator()
+            await engine.disseminate(sample_info_to_send)
 
         assert "Database connection failed" in str(exc_info.value)
 
@@ -629,16 +634,16 @@ class TestDisseminationEngine:
             })
         ]
 
-        engine = DisseminationEngine(sample_info_to_send, single_team_processor)
+        engine = NewsletterDisseminationEngine(single_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             assert len(results) == 1
-            assert results[0]['team_id'] == 'solo-team'
-            assert results[0]['status'] == 'success'
+            assert results[0].team_id == 'solo-team'
+            assert results[0].final_content == "Email sent"
 
     @pytest.mark.asyncio
     async def test_orchestrator_with_many_teams(self, sample_info_to_send):
@@ -653,12 +658,12 @@ class TestDisseminationEngine:
             for i in range(50)
         ]
 
-        engine = DisseminationEngine(sample_info_to_send, many_teams_processor)
+        engine = NewsletterDisseminationEngine(many_teams_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             assert len(results) == 50
             assert mock_process.call_count == 50
@@ -666,29 +671,29 @@ class TestDisseminationEngine:
     @pytest.mark.asyncio
     async def test_orchestrator_preserves_team_order(self, sample_info_to_send, mock_team_processor):
         """Test that orchestrator processes teams in order"""
-        engine = DisseminationEngine(sample_info_to_send, mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor)
 
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
 
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(sample_info_to_send)
 
             # Check order matches
-            assert results[0]['team_id'] == 'backend-team'
-            assert results[1]['team_id'] == 'frontend-team'
+            assert results[0].team_id == 'backend-team'
+            assert results[1].team_id == 'frontend-team'
 
-    def test_engine_accepts_different_team_processor_types(self, sample_info_to_send):
+    def test_engine_accepts_different_team_processor_types(self):
         """Test that engine works with various team processor implementations"""
         # Test with Mock
         mock_processor = Mock()
         mock_processor.get_info_about_all_teams.return_value = []
-        engine1 = DisseminationEngine(sample_info_to_send, mock_processor)
+        engine1 = NewsletterDisseminationEngine(mock_processor)
         assert engine1.team_processor is mock_processor
 
         # Test with MagicMock
         magic_processor = MagicMock()
         magic_processor.get_info_about_all_teams.return_value = []
-        engine2 = DisseminationEngine(sample_info_to_send, magic_processor)
+        engine2 = NewsletterDisseminationEngine(magic_processor)
         assert engine2.team_processor is magic_processor
 
 
@@ -721,17 +726,17 @@ class TestTeamProcessorCompatibility:
             ]
         )
         
-        engine = DisseminationEngine(info, mock_processor)
+        engine = NewsletterDisseminationEngine(mock_processor)
         
         with patch.object(engine.newsletter_agent, 'process_team') as mock_process:
             mock_process.return_value = "Email sent"
             
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(info)
         
         # Verify it called the interface method
         mock_processor.get_info_about_all_teams.assert_called_once()
         assert len(results) == 1
-        assert results[0]['team_id'] == 'interface-team'
+        assert results[0].team_id == 'interface-team'
     
     @pytest.mark.asyncio
     async def test_dissemination_engine_requires_correct_interface_method(self):
@@ -752,11 +757,11 @@ class TestTeamProcessorCompatibility:
             ]
         )
         
-        engine = DisseminationEngine(info, mock_processor)
+        engine = NewsletterDisseminationEngine(mock_processor)
         
         # Should raise AttributeError when trying to call missing method
         with pytest.raises(AttributeError):
-            await engine.dissemination_orchestrator()
+            await engine.disseminate(info)
     
     def test_team_info_structure_compatibility(self):
         """Test that TeamInfo structure matches what the engine expects"""
@@ -813,7 +818,7 @@ class TestIntegration:
         ]
         
         # Create engine
-        engine = DisseminationEngine(info, team_processor)
+        engine = NewsletterDisseminationEngine(team_processor)
         
         # Mock the agent to actually call writeemail
         def mock_process_team(team, all_info):
@@ -824,11 +829,12 @@ class TestIntegration:
             )
         
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(info)
         
         # Verify results
         assert len(results) == 1
-        assert results[0]['status'] == 'success'
+        assert isinstance(results[0], TeamNewsletter)
+        assert results[0].team_id == 'test-team'
         
         # Verify email was created
         emails_dir = Path("emails")
@@ -886,7 +892,7 @@ class TestIntegration:
             })
         ]
 
-        engine = DisseminationEngine(info, team_processor)
+        engine = NewsletterDisseminationEngine(team_processor)
 
         # Track calls and create emails
         calls_made = []
@@ -901,7 +907,7 @@ class TestIntegration:
             )
 
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(info)
 
         # Verify all teams processed
         assert len(results) == 3
@@ -937,7 +943,7 @@ class TestIntegration:
             TeamInfo(data={'team_id': 'success2-team', 'topics': [], 'interests': []})
         ]
 
-        engine = DisseminationEngine(info, team_processor)
+        engine = NewsletterDisseminationEngine(team_processor)
 
         def mock_process_team(team, all_info):
             team_id = team.data['team_id']
@@ -950,13 +956,13 @@ class TestIntegration:
             )
 
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(info)
 
         # Check mixed results
         assert len(results) == 3
-        assert results[0]['status'] == 'success'
-        assert results[1]['status'] == 'error'
-        assert results[2]['status'] == 'success'
+        assert results[0].final_content is not None  # success
+        assert results[1].relevant_info == []  # error
+        assert results[2].final_content is not None  # success
 
         # Only successful teams should have emails
         emails_dir = Path("emails")
@@ -983,7 +989,7 @@ class TestIntegration:
             })
         ]
 
-        engine = DisseminationEngine(empty_info, team_processor)
+        engine = NewsletterDisseminationEngine(team_processor)
 
         def mock_process_team(team, all_info):
             assert all_info == []  # Verify empty list is passed
@@ -994,10 +1000,11 @@ class TestIntegration:
             )
 
         with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
-            results = await engine.dissemination_orchestrator()
+            results = await engine.disseminate(empty_info)
 
         assert len(results) == 1
-        assert results[0]['status'] == 'success'
+        assert isinstance(results[0], TeamNewsletter)
+        assert results[0].final_content is not None
 
         # Verify "no updates" email was created
         emails_dir = Path("emails")
