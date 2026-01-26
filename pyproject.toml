@@ -14,13 +14,13 @@ requires-python = ">=3.14"
 # These are installed regardless of which module you are running.
 # Include things like your DB driver, logging, and environment management.
 dependencies = [
-    "python-dotenv",
-    "pydantic",
-    "agno",
+    "python-dotenv~=1.2.1",
+    "pydantic~=2.12.5",
+    "agno~=2.4.2",
+    "openai~=2.15.0",
+    "aiofiles~=25.1.0",
+    "PyYAML~=6.0.3",
     "tavily-python",
-    "openai",
-    "aiofiles",
-    "pyyaml",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"
