@@ -20,6 +20,7 @@ dependencies = [
     "openai~=2.15.0",
     "aiofiles~=25.1.0",
     "PyYAML~=6.0.3",
+    "tavily-python",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"
