@@ -5,6 +5,7 @@ Tests cover the complete flow from InfoToBeSentOut to email file creation.
 """
 
 import pytest
+import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch, AsyncMock
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
@@ -15,26 +16,18 @@ from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterA
 from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
 
+@pytest.fixture
+def emails_dir(tmp_path):
+    """Provide a temporary emails directory for tests"""
+    return tmp_path / "emails"
+
+
 class TestIntegration:
     """Integration tests for the full workflow"""
 
-    def setup_method(self):
-        """Clean up before each test"""
-        emails_dir = Path("emails")
-        if emails_dir.exists():
-            for file in emails_dir.glob("*.txt"):
-                file.unlink()
-
-    def teardown_method(self):
-        """Clean up after each test"""
-        emails_dir = Path("emails")
-        if emails_dir.exists():
-            for file in emails_dir.glob("*.txt"):
-                file.unlink()
-
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_full_workflow_with_mocked_agent(self):
+    async def test_full_workflow_with_mocked_agent(self, emails_dir):
         """Test the complete workflow with mocked agent responses"""
         # Setup data
         info = InfoToBeSentOut(
@@ -51,16 +44,16 @@ class TestIntegration:
         )
 
         team_processor = Mock()
-        team_processor.get_info_about_all_teams.return_value = [
+        team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'test-team',
                 'topics': ['Testing'],
                 'interests': ['Quality']
             })
-        ]
+        ])
 
         # Create engine
-        engine = NewsletterDisseminationEngine(team_processor)
+        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
 
         # Mock the agent to call _send_out_email and return TeamNewsletter
         async def mock_process_team(team, all_info):
@@ -84,7 +77,6 @@ class TestIntegration:
         assert "Test Newsletter" in results[0].final_content
 
         # Verify email was created
-        emails_dir = Path("emails")
         files = list(emails_dir.glob("test-team_*.txt"))
         assert len(files) == 1
 
@@ -96,7 +88,7 @@ class TestIntegration:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_full_workflow_with_multiple_teams(self):
+    async def test_full_workflow_with_multiple_teams(self, emails_dir):
         """Test complete workflow with multiple teams creating emails"""
         # Setup data
         info = InfoToBeSentOut(
@@ -121,7 +113,7 @@ class TestIntegration:
         )
 
         team_processor = Mock()
-        team_processor.get_info_about_all_teams.return_value = [
+        team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'alpha-team',
                 'topics': ['Python'],
@@ -137,9 +129,9 @@ class TestIntegration:
                 'topics': ['DevOps'],
                 'interests': ['Infrastructure']
             })
-        ]
+        ])
 
-        engine = NewsletterDisseminationEngine(team_processor)
+        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
 
         # Track calls and create emails only for relevant teams
         calls_made = []
@@ -169,7 +161,6 @@ class TestIntegration:
         assert len(results) == 2
 
         # Verify emails created only for relevant teams
-        emails_dir = Path("emails")
         for team_id in ['alpha-team', 'beta-team']:
             files = list(emails_dir.glob(f"{team_id}_*.txt"))
             assert len(files) == 1
@@ -178,7 +169,7 @@ class TestIntegration:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_workflow_with_partial_failures(self):
+    async def test_workflow_with_partial_failures(self, emails_dir):
         """Test workflow where some teams succeed and some fail"""
         info = InfoToBeSentOut(
             information=[
@@ -194,13 +185,13 @@ class TestIntegration:
         )
 
         team_processor = Mock()
-        team_processor.get_info_about_all_teams.return_value = [
+        team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={'team_id': 'success-team', 'topics': [], 'interests': []}),
             TeamInfo(data={'team_id': 'fail-team', 'topics': [], 'interests': []}),
             TeamInfo(data={'team_id': 'success2-team', 'topics': [], 'interests': []})
-        ]
+        ])
 
-        engine = NewsletterDisseminationEngine(team_processor)
+        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
 
         async def mock_process_team(team, all_info):
             team_id = team.data['team_id']
@@ -227,7 +218,6 @@ class TestIntegration:
         assert "success2-team" in team_ids
 
         # Only successful teams should have emails
-        emails_dir = Path("emails")
         success_files = list(emails_dir.glob("success-team_*.txt"))
         success2_files = list(emails_dir.glob("success2-team_*.txt"))
         fail_files = list(emails_dir.glob("fail-team_*.txt"))
@@ -238,20 +228,20 @@ class TestIntegration:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_workflow_with_empty_info(self):
+    async def test_workflow_with_empty_info(self, emails_dir):
         """Test workflow when there's no information to disseminate"""
         empty_info = InfoToBeSentOut(information=[])
 
         team_processor = Mock()
-        team_processor.get_info_about_all_teams.return_value = [
+        team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'lonely-team',
                 'topics': ['Python'],
                 'interests': ['Learning']
             })
-        ]
+        ])
 
-        engine = NewsletterDisseminationEngine(team_processor)
+        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
 
         async def mock_process_team(team, all_info):
             assert all_info == []  # Verify empty list is passed
@@ -263,7 +253,6 @@ class TestIntegration:
         assert len(results) == 0
 
         # Verify no email was created
-        emails_dir = Path("emails")
         if emails_dir.exists():
             files = list(emails_dir.glob("lonely-team_*.txt"))
             assert len(files) == 0
@@ -272,25 +261,11 @@ class TestIntegration:
 class TestAgentToolIntegration:
     """Test the integration between agent and _write_email tool"""
 
-    def setup_method(self):
-        """Clean up before each test"""
-        emails_dir = Path("emails")
-        if emails_dir.exists():
-            for file in emails_dir.glob("*.txt"):
-                file.unlink()
-
-    def teardown_method(self):
-        """Clean up after each test"""
-        emails_dir = Path("emails")
-        if emails_dir.exists():
-            for file in emails_dir.glob("*.txt"):
-                file.unlink()
-
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_send_out_email_called_from_process_team(self):
+    async def test_send_out_email_called_from_process_team(self, emails_dir):
         """Test that _send_out_email works when invoked during process_team flow"""
-        agent = NewsletterAgent()
+        agent = NewsletterAgent(emails_dir=emails_dir)
 
         team = TeamInfo(data={
             'team_id': 'tool-test-team',
@@ -305,7 +280,6 @@ class TestAgentToolIntegration:
             team_id="tool-test-team"
         )
 
-        emails_dir = Path("emails")
         files = list(emails_dir.glob("tool-test-team_*.txt"))
         assert len(files) == 1
 
@@ -316,10 +290,10 @@ class TestAgentToolIntegration:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
-    async def test_multiple_newsletters_for_same_team(self):
+    async def test_multiple_newsletters_for_same_team(self, emails_dir):
         """Test that a team can receive multiple newsletters"""
         import asyncio
-        agent = NewsletterAgent()
+        agent = NewsletterAgent(emails_dir=emails_dir)
         team_id = "multi-newsletter-team"
 
         # Send multiple emails with delay to ensure unique timestamps
@@ -331,7 +305,6 @@ class TestAgentToolIntegration:
             )
             await asyncio.sleep(1.1)  # Wait to ensure different timestamps
 
-        emails_dir = Path("emails")
         files = list(emails_dir.glob(f"{team_id}_*.txt"))
 
         # Should have 3 separate files

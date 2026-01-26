@@ -37,6 +37,12 @@ class MockAgentState:
         self.call_count = 0
 
 
+class MockRunOutput:
+    """Mock RunOutput object returned by agent.arun()"""
+    def __init__(self, content: str = "Mock response"):
+        self.content = content
+
+
 class MockAgent:
     """Mock agent that simulates AI behavior by calling the tool function"""
     
@@ -76,14 +82,17 @@ class MockAgent:
                         if topic not in new_topics:
                             new_topics.append(topic)
                 
-                # Call the tool's entrypoint (the underlying function)
-                save_tool.entrypoint(
+                # Call the tool function directly
+                save_tool(
                     assignments=filtered_assignments,
                     new_topics=new_topics
                 )
             
         # Always increment call_count to prevent infinite loops
         self.state.call_count += 1
+        
+        # Return a mock response object
+        return MockRunOutput(content="Topic assignments saved successfully")
 
 
 def create_mock_agent_factory(assignments_per_batch: List[Dict[str, List[str]]], skip_team_ids: List[str] = None):

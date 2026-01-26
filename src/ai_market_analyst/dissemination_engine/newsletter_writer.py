@@ -5,9 +5,10 @@
 # 2. Decides which information is relevant for the team
 # 3. Uses _write_email tool to create and save the newsletter when relevant
 #
+import json
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 from ai_market_analyst.domain.data.collected_information import RelevantInfo
 from ai_market_analyst.domain.data.team_info import TeamInfo
@@ -22,8 +23,13 @@ class NewsletterAgent:
     in team newsletters and uses the _write_email tool to save them when relevant.
     """
     
-    def __init__(self):
-        """Initialize the Agno agent with the _write_email tool"""
+    def __init__(self, emails_dir: Optional[Path] = None):
+        """Initialize the Agno agent with the _write_email tool
+        
+        Args:
+            emails_dir: Optional path for emails directory. Defaults to EMAILS_FOLDER_PATH env var.
+        """
+        self._emails_dir = emails_dir
     
     async def process_team(self, team: TeamInfo, all_info: List[RelevantInfo]) -> List[TeamNewsletter]:
         """
@@ -70,7 +76,7 @@ class NewsletterAgent:
         return sent_out_emails
     
     async def _send_out_email(self, subject: str, content: str, team_id: str):
-        emails_dir = Path("emails")
+        emails_dir = self._emails_dir or Path(os.getenv("EMAILS_FOLDER_PATH", "./data/emails.txt"))
         emails_dir.mkdir(exist_ok=True)
         
         # Create filename with team_id and timestamp
@@ -100,17 +106,14 @@ class NewsletterAgent:
         """
         # Extract team details
         team_data = team.data
-        team_id = team_data.get('team_id', 'unknown')
         team_topics = team_data.get('topics', [])
-        team_interests = team_data.get('interests', [])
         
         # Build the prompt
         parts = [
-            f"""# Task: Create Newsletter for Team {team_id}
+            f"""# Task: Create Newsletter for Team
             ## Team Context
-            **Team ID**: {team_id}
             **Topics of Interest**: {', '.join(team_topics) if team_topics else 'Not specified'}
-            **Team Interests**: {', '.join(team_interests) if team_interests else 'Not specified'}
+            **Team Data**: {json.dumps(team_data)}
             ## Available Information
             Below is ALL available information. You must decide which items are relevant for this team.
             """
@@ -139,7 +142,7 @@ class NewsletterAgent:
                 - Clear explanations of why each item matters to the team
                 - Proper formatting and structure
                 - Only call _write_email if at least one item is relevant
-                - Call _write_email(subject='...', content='...', team_id='{team_id}') when relevant
+                - Call _write_email(subject='...', content='...') when relevant
                 - If nothing is relevant, do NOT call _write_email; reply with a brief note"""
         ])
         
@@ -160,7 +163,7 @@ class NewsletterAgent:
 
 1. **Analyze Team Context**: Understand the team's topics and interests
 2. **Evaluate Relevance**: Review ALL available information and decide what matters to this team
-3. **Create Quality Content**: Write engaging, informative newsletters that:
+3. **Create Quality Content**: IF there is relevant content, write engaging, informative newsletters that:
    - Have clear, compelling subject lines
    - Use professional but friendly tone
    - Explain why each piece of information matters to the team
@@ -170,7 +173,7 @@ class NewsletterAgent:
 
 Guidelines:
 - Only include information that's truly relevant to the team's interests
-- If nothing is relevant, respond briefly and do not call _write_email
+- If nothing is relevant to the team, respond briefly and do not call _write_email
 - Keep newsletters concise but informative
 - Focus on actionable insights and practical value
 - Format content with proper markdown for readability

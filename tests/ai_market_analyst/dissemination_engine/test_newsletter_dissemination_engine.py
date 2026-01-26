@@ -22,7 +22,7 @@ class TestDisseminationEngineInitialization:
         mock_team_processor = Mock()
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        assert engine.team_processor == mock_team_processor
+        assert engine.team_info_processor == mock_team_processor
         assert isinstance(engine.newsletter_agent, NewsletterAgent)
 
     def test_engine_accepts_different_team_processor_types(self):
@@ -31,13 +31,13 @@ class TestDisseminationEngineInitialization:
         mock_processor = Mock()
         mock_processor.get_info_about_all_teams.return_value = []
         engine1 = NewsletterDisseminationEngine(mock_processor)
-        assert engine1.team_processor is mock_processor
+        assert engine1.team_info_processor is mock_processor
 
         # Test with MagicMock
         magic_processor = MagicMock()
         magic_processor.get_info_about_all_teams.return_value = []
         engine2 = NewsletterDisseminationEngine(magic_processor)
-        assert engine2.team_processor is magic_processor
+        assert engine2.team_info_processor is magic_processor
 
 
 class TestDisseminate:
@@ -71,7 +71,7 @@ class TestDisseminate:
     def mock_team_processor(self):
         """Create a mock team processor"""
         processor = Mock()
-        processor.get_info_about_all_teams.return_value = [
+        processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'backend-team',
                 'topics': ['Python', 'Databases'],
@@ -82,7 +82,7 @@ class TestDisseminate:
                 'topics': ['React', 'TypeScript'],
                 'interests': ['UI/UX']
             })
-        ]
+        ])
         return processor
 
     @pytest.mark.asyncio
@@ -168,7 +168,7 @@ class TestDisseminate:
     async def test_disseminate_with_empty_teams_list(self, sample_info_to_send):
         """Test disseminate when no teams are available"""
         empty_team_processor = Mock()
-        empty_team_processor.get_info_about_all_teams.return_value = []
+        empty_team_processor.get_info_about_all_teams = AsyncMock(return_value=[])
 
         engine = NewsletterDisseminationEngine(empty_team_processor)
 
@@ -216,7 +216,7 @@ class TestDisseminate:
     async def test_disseminate_team_processor_raises_exception(self, sample_info_to_send):
         """Test disseminate when team_processor.get_info_about_all_teams() raises exception"""
         failing_processor = Mock()
-        failing_processor.get_info_about_all_teams.side_effect = Exception("Database connection failed")
+        failing_processor.get_info_about_all_teams = AsyncMock(side_effect=Exception("Database connection failed"))
 
         engine = NewsletterDisseminationEngine(failing_processor)
 
@@ -230,13 +230,13 @@ class TestDisseminate:
     async def test_disseminate_with_single_team(self, sample_info_to_send):
         """Test disseminate with exactly one team"""
         single_team_processor = Mock()
-        single_team_processor.get_info_about_all_teams.return_value = [
+        single_team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'solo-team',
                 'topics': ['Solo'],
                 'interests': ['Independence']
             })
-        ]
+        ])
 
         engine = NewsletterDisseminationEngine(single_team_processor)
 
@@ -252,14 +252,14 @@ class TestDisseminate:
     async def test_disseminate_with_many_teams(self, sample_info_to_send):
         """Test disseminate with many teams"""
         many_teams_processor = Mock()
-        many_teams_processor.get_info_about_all_teams.return_value = [
+        many_teams_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': f'team-{i}',
                 'topics': [f'Topic{i}'],
                 'interests': [f'Interest{i}']
             })
             for i in range(50)
-        ]
+        ])
 
         engine = NewsletterDisseminationEngine(many_teams_processor)
 
@@ -294,13 +294,13 @@ class TestTeamProcessorCompatibility:
         """Test that engine works with get_info_about_all_teams() method"""
         # Create mock that follows the actual TeamInfoProcessor interface
         mock_processor = Mock(spec=['get_info_about_all_teams'])
-        mock_processor.get_info_about_all_teams.return_value = [
+        mock_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
                 'team_id': 'interface-team',
                 'topics': ['Python'],
                 'interests': ['Testing']
             })
-        ]
+        ])
 
         info = InfoToBeSentOut(
             information=[

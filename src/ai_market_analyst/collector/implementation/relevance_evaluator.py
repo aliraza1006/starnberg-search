@@ -9,7 +9,7 @@ from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
-from ai_market_analyst.collector.search_client import SearchResult
+from ai_market_analyst.collector.domain.search_client import SearchResult
 
 
 class RelevanceEvaluator:

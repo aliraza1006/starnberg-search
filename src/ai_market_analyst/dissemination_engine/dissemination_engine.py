@@ -1,4 +1,5 @@
-from typing import List
+from pathlib import Path
+from typing import List, Optional
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
@@ -21,15 +22,16 @@ class NewsletterDisseminationEngine(DisseminationEngine):
        - Agent creates and saves email using _write_email tool when relevant
     """
 
-    def __init__(self, team_processor: TeamInfoProcessor):
+    def __init__(self, team_info_processor: TeamInfoProcessor, emails_dir: Optional[Path] = None):
         """
         Initialize the newsletter dissemination engine.
 
         Args:
-            team_processor: Provides access to team information
+            team_info_processor: Provides access to team information
+            emails_dir: Optional path for emails directory
         """
-        self.team_processor = team_processor
-        self.newsletter_agent = NewsletterAgent()
+        self.team_info_processor = team_info_processor
+        self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
 
     async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut) -> List[TeamNewsletter]:
         """
@@ -42,7 +44,7 @@ class NewsletterDisseminationEngine(DisseminationEngine):
             List of TeamNewsletter objects with the generated content
         """
         all_info = info_to_be_sent_out.information
-        teams = self.team_processor.get_info_about_all_teams()
+        teams = await self.team_info_processor.get_info_about_all_teams()
 
         results = []
         for team in teams:

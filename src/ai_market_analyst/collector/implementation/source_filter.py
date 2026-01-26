@@ -1,7 +1,7 @@
 from typing import List, Set
 from urllib.parse import urlparse
 
-from ai_market_analyst.collector.search_client import SearchResult
+from ai_market_analyst.collector.domain.search_client import SearchResult
 
 
 class SourceFilter:

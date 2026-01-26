@@ -10,7 +10,7 @@ class WorkpathTeamProcessor(TeamInfoProcessor):
     def __init__(self, parser: WorkpathTeamParser):
         self.parser = parser
 
-    def get_info_about_all_teams(self) -> List[TeamInfo]:
+    async def get_info_about_all_teams(self) -> List[TeamInfo]:
         """Get all teams from the YAML file"""
         all_teams = self.parser.parse()
 

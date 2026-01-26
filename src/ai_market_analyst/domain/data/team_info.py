@@ -4,4 +4,4 @@ class TeamInfo(BaseModel):
     data: dict
 
     def get_id(self) -> str:
-        return self.data.get('id', 'unknown')
+        return str(self.data.get('id', 'unknown'))

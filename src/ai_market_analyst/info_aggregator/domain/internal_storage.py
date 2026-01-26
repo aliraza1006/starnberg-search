@@ -18,7 +18,7 @@ class InternalTeamInfoAggregate(BaseModel):
         teams_by_topic_ids: Dict[str, List[str]] = {}
         for topic_name, teams in self.teams_by_topic.items():
             teams_by_topic_ids[topic_name] = [
-                team.data.get("id", "") for team in teams
+                str(team.data.get("id", "")) for team in teams
             ]
         return TeamInfoAggregate(
             topics=self.topics,

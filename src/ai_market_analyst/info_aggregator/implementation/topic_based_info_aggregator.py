@@ -1,8 +1,9 @@
 from agno.agent import Agent, RunOutput
 from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
-from typing import List, Dict, Callable, Optional
+from typing import List, Dict, Callable, Optional, Annotated
 import json
+import logging
 
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
@@ -11,7 +12,6 @@ from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
-
 
 class TopicAssignmentTracker:
     def __init__(self, team_id_to_team: Dict[str, TeamInfo]):
@@ -35,6 +35,9 @@ class TopicAssignmentTracker:
         Returns:
             Confirmation message
         """
+        logging.info(f"Tracker: Available team IDs: {list(self.team_id_to_team.keys())}")
+        logging.info(f"Tracker: Received assignment IDs: {list(assignments.keys())}")
+        
         invalid_ids = []
         for team_id in assignments.keys():
             if team_id not in self.team_id_to_team:
@@ -52,11 +55,14 @@ class TopicAssignmentTracker:
             self.assignments[team_id] = topic_names
             self.processed_team_ids.add(team_id)
         
+        logging.info(f"Tracker: Processed team IDs so far: {self.processed_team_ids}")
         return f"Saved assignments for {len(assignments)} teams"
     
     def get_skipped_team_ids(self) -> List[str]:
         all_team_ids = set(self.team_id_to_team.keys())
-        return list(all_team_ids - self.processed_team_ids)
+        skipped = list(all_team_ids - self.processed_team_ids)
+        logging.info(f"Tracker: Skipped team IDs: {skipped} (all={list(all_team_ids)}, processed={list(self.processed_team_ids)})")
+        return skipped
 
 
 class TopicBasedInfoAggregator(InfoAggregator):
@@ -126,10 +132,14 @@ class TopicBasedInfoAggregator(InfoAggregator):
     ) -> InternalTeamInfoAggregate:
         current_aggregate = existing_aggregate
         remaining_teams = teams_to_process.copy()
+
+        logging.info(f"Processing {len(remaining_teams)} teams in batches")
         
         while remaining_teams:
             batch = self._create_dynamic_batch(remaining_teams, current_aggregate)
             remaining_teams = remaining_teams[len(batch):]
+            
+            logging.info(f"Processing batch of {len(batch)} teams")
             
             current_aggregate, skipped_teams = await self._process_batch_with_agent(
                 batch,
@@ -138,6 +148,7 @@ class TopicBasedInfoAggregator(InfoAggregator):
             
             if skipped_teams:
                 remaining_teams = skipped_teams + remaining_teams
+                logging.info(f"Skipped {len(skipped_teams)} teams, continuing with {len(remaining_teams)} remaining")
         
         return current_aggregate
     
@@ -187,25 +198,43 @@ For each team, determine the most relevant topic(s) that would help track compet
         batch: List[TeamInfo],
         existing_aggregate: InternalTeamInfoAggregate
     ) -> tuple[InternalTeamInfoAggregate, List[TeamInfo]]:
-        team_id_to_team = {team.data.get("id", ""): team for team in batch}
+        team_id_to_team = {str(team.data.get("id", "")): team for team in batch}
+        logging.info(f"Batch team IDs: {list(team_id_to_team.keys())}")
         tracker = TopicAssignmentTracker(team_id_to_team)
         
-        @tool
         def save_topic_assignments(
-            assignments: Dict[str, List[str]],
-            new_topics: List[str] = None
+            assignments: Optional[Dict[str, List[str]]] = None,
+            new_topics: Optional[List[str]] = None
         ) -> str:
             """
             Save topic assignments for multiple teams at once.
             
+            This function must be called with the 'assignments' parameter as a dictionary where each key 
+            is a team_id and each value is a list of topic names for that team.
+            
             Args:
-                assignments: Dictionary mapping team_id to list of topic names.
-                            Example: {"team-1": ["Backend Development", "Cloud"], "team-2": ["AI/ML"]}
-                new_topics: Optional list of new topic names being created (not in existing topics)
+                assignments: A dictionary mapping team_id (string) to a list of topic names (list of strings).
+                            Optional. Can be omitted if only creating new topics.
+                            Example: {"7912": ["Power Grid", "Infrastructure"], "7913": ["Procurement"]}
+                new_topics: Optional list of strings containing new topic names that don't exist yet.
+                           Example: ["Power Grid", "Infrastructure"] if these are new topics.
+            
+            Example usage:
+                save_topic_assignments(
+                    assignments={
+                        "7912": ["Power Grid Solutions", "Project Management"],
+                        "7913": ["Procurement", "Europe & Africa"]
+                    },
+                    new_topics=["Power Grid Solutions"]
+                )
             
             Returns:
-                Confirmation message
+                str: Confirmation message about how many teams were processed
             """
+            if assignments is None:
+                assignments = {}
+            
+            logging.info(f"Got arguments: assignments={assignments}, new_topics={new_topics}")
             return tracker.save_topic_assignments(assignments, new_topics)
         
         agent = self.agent_factory(self.azure_openai_model_id, [save_topic_assignments])
@@ -220,17 +249,33 @@ Existing topics: {existing_topics_str if existing_topics_str else "None"}
 Teams to analyze:
 {teams_description}
 
-For each team, determine the most relevant topic(s) that would help track competitors and market trends.
+For each team, determine the most relevant topic(s) of interest for building a competitor intelligence newsletter. 
+If the team wouldn't be interested in competitor intelligence, return an empty list.
 You can either:
 1. Use existing topics if they match
 2. Create new topics if needed (pass them in the new_topics parameter)
 
-IMPORTANT: Call save_topic_assignments with ALL teams in a single call. Use the team "id" field as the key.
+CRITICAL: You MUST call save_topic_assignments exactly once with ALL teams in a single call.
+The function requires a single dictionary parameter called 'assignments' where:
+- Each key is a team ID (the "id" field from the team data)
+- Each value is a list of topic names
+
+Example of the CORRECT way to call it:
+save_topic_assignments(
+    assignments={{
+        "7912": ["Power Grid Solutions", "Project Management"],
+        "7913": ["Procurement", "Infrastructure"]
+    }},
+    new_topics=["Power Grid Solutions"]
+)
+
+Do NOT call it multiple times or with separate parameters for each team.
 Focus on topics that would be useful for finding relevant competitors and market information.
 """
         
-        await agent.arun(prompt)
-        
+        answer: RunOutput = await agent.arun(prompt)
+        logging.info(f"Agent answer: {answer.content}")
+
         updated_aggregate = self._merge_tracker_with_aggregate(
             existing_aggregate,
             tracker

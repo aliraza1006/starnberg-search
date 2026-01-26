@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from tavily import AsyncTavilyClient
 
-from ai_market_analyst.collector.search_client import SearchClient, SearchResult
+from ai_market_analyst.collector.domain.search_client import SearchClient, SearchResult
 
 
 class TavilySearchClient(SearchClient):
