@@ -10,6 +10,7 @@ from typing import List
 from datetime import datetime
 from ai_market_analyst.domain.data.collected_information import RelevantInfo
 from ai_market_analyst.domain.data.team_info import TeamInfo
+from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
 
@@ -20,43 +21,10 @@ class NewsletterAgent:
     in team newsletters and uses the _write_email tool to save them when relevant.
     """
     
-    def _write_email(self, subject: str, content: str, team_id: str) -> str:
-        """
-        Tool function that saves an email to a text file.
-        
-        Args:
-            subject: The email subject line
-            content: The email body content
-            team_id: The team identifier (used for filename)
-            
-        Returns:
-            Success message with file path
-        """
-        # Create emails directory if it doesn't exist
-        emails_dir = Path("emails")
-        emails_dir.mkdir(exist_ok=True)
-        
-        # Create filename with team_id and timestamp
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = emails_dir / f"{team_id}_{timestamp}.txt"
-        
-        # Format the email content
-        email_text = f"""Subject: {subject}
-
-{content}
-"""
-        
-        # Write to file
-        with open(filename, 'w') as f:
-            f.write(email_text)
-        
-        return f"Email saved successfully to {filename}"
-    
     def __init__(self):
         """Initialize the Agno agent with the _write_email tool"""
-        self.agent = self._create_agent()
     
-    def process_team(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:
+    async def process_team(self, team: TeamInfo, all_info: List[RelevantInfo]) -> List[TeamNewsletter]:
         """
         Process one team: analyze all available info, decide what's relevant,
         and create an email using the _write_email tool when relevant.
@@ -66,17 +34,59 @@ class NewsletterAgent:
             all_info: ALL available information to be sent out
             
         Returns:
-            Result message from the agent
+            List of newsletters sent out
         """
+
+        sent_out_emails: List[TeamNewsletter] = []
+
+        async def _write_email(subject: str, content: str) -> str:
+            """
+            Tool function that saves an email to a text file.
+            
+            Args:
+                subject: The email subject line
+                content: The email body content
+                
+            Returns:
+                Success message with file path
+            """
+            await self._send_out_email(subject, content, team.get_id())
+            sent_out_emails.append(TeamNewsletter(
+                team_id=team.get_id(),
+                relevant_info=all_info,
+                final_content=f"Subject: {subject}\n\n{content}"
+            ))
+            
+            return f"Email sent successfully"
+
         # Prepare the prompt for the agent
-        prompt = self._prepare_prompt(team, all_info)
-        
+        prompt = await self._prepare_prompt(team, all_info)
+
         # Run the agent (it will decide what to include and call _write_email when relevant)
-        result = self.agent.run(prompt)
+        agent = await self._create_agent([_write_email])
+        await agent.arun(prompt)
         
-        return result.content
+        return sent_out_emails
     
-    def _prepare_prompt(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:
+    async def _send_out_email(self, subject: str, content: str, team_id: str):
+        emails_dir = Path("emails")
+        emails_dir.mkdir(exist_ok=True)
+        
+        # Create filename with team_id and timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = emails_dir / f"{team_id}_{timestamp}.txt"
+
+        # Format the email content
+        email_text = f"""Subject: {subject}
+
+{content}
+"""
+        
+        # Write to file
+        with open(filename, 'w') as f:
+            f.write(email_text)
+
+    async def _prepare_prompt(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:
         """
         Create the prompt that gives the agent team context and all available information.
         
@@ -134,7 +144,7 @@ class NewsletterAgent:
         
         return "\n".join(parts)
     
-    def _create_agent(self) -> Agent:
+    async def _create_agent(self, tools: list) -> Agent:
         """
         Create the Agno agent with the _write_email tool.
         
@@ -165,6 +175,6 @@ Guidelines:
 - Format content with proper markdown for readability
 
 Remember: Call _write_email only when you have relevant content; otherwise do not call the tool.""",
-            tools=[self._write_email],
+            tools=tools,
             markdown=True
         )

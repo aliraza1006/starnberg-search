@@ -48,19 +48,9 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         for team in teams:
             team_id = team.data.get('team_id', 'unknown')
             try:
-                result = self.newsletter_agent.process_team(team, all_info)
-                results.append(TeamNewsletter(
-                    team_id=team_id,
-                    relevant_info=all_info,
-                    final_content=result
-                ))
+                results.extend(await self.newsletter_agent.process_team(team, all_info))
             except Exception as e:
                 error_message = f"Error processing team {team_id}: {e}"
                 print(error_message)
-                results.append(TeamNewsletter(
-                    team_id=team_id,
-                    relevant_info=[],
-                    final_content=error_message
-                ))
 
         return results
