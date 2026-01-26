@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import List
+from dependency_injector.wiring import inject, Provide
 
 from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
 from ai_market_analyst.domain.data.collected_information import CollectedInformation
@@ -11,7 +12,8 @@ from ai_market_analyst.knowledge_base.implementation.deduplicator import Dedupli
 
 
 class KnowledgeBaseImpl(KnowledgeBase):
-    def __init__(self, storage_backend: StorageBackend, deduplicator: Deduplicator):
+    @inject
+    def __init__(self, storage_backend: StorageBackend = Provide["storage_backend"], deduplicator: Deduplicator = Provide["deduplicator"]):
         self._storage = storage_backend
         self._deduplicator = deduplicator
 

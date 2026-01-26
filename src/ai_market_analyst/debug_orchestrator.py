@@ -3,8 +3,8 @@ import logging
 from typing import Optional
 import asyncio
 import json
-import os
-from ai_market_analyst.collector import TavilySearchClient
+from dependency_injector.wiring import inject, Provide
+from ai_market_analyst.dependency_injector import container, Container
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.collector import Collector
@@ -12,29 +12,18 @@ from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.team_info_processor import WorkpathTeamParser
-from ai_market_analyst.team_info_processor import WorkpathTeamProcessor
-from ai_market_analyst.info_aggregator import TopicBasedInfoAggregator
-from ai_market_analyst.collector import CollectorImpl
-from ai_market_analyst.knowledge_base import KnowledgeBaseImpl
-from ai_market_analyst.dissemination_engine import NewsletterDisseminationEngine
-from ai_market_analyst.info_aggregator import PickleTeamInfoAggregateRepository
-from ai_market_analyst.collector import QueryGenerator
-from ai_market_analyst.collector import SourceFilter
-from ai_market_analyst.collector import RelevanceEvaluator
-from ai_market_analyst.knowledge_base import FileStorageBackend
-from ai_market_analyst.knowledge_base import Deduplicator
 
 logger = logging.getLogger(__name__)
 
 class DebugOrchestrator:
+    @inject
     def __init__(
         self,
-        team_info_processor: TeamInfoProcessor,
-        info_aggregator: InfoAggregator,
-        collector: Collector,
-        knowledge_base: KnowledgeBase,
-        dissemination_engine: DisseminationEngine
+        team_info_processor: TeamInfoProcessor = Provide[Container.team_info_processor],
+        info_aggregator: InfoAggregator = Provide[Container.info_aggregator],
+        collector: Collector = Provide[Container.collector],
+        knowledge_base: KnowledgeBase = Provide[Container.knowledge_base],
+        dissemination_engine: DisseminationEngine = Provide[Container.dissemination_engine]
     ):
         self.team_info_processor = team_info_processor
         self.info_aggregator = info_aggregator
@@ -105,7 +94,6 @@ class DebugOrchestrator:
         logger.info("=" * 80)
 
 if __name__ == "__main__":
-    # Configure logging
     logging.basicConfig(
         level=logging.INFO,
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -113,34 +101,9 @@ if __name__ == "__main__":
 
     dotenv.load_dotenv()
 
-    parser = WorkpathTeamParser(os.getenv("TEAM_INFO_FILE_PATH", "./data/teams.yml"))
-    team_info_processor=WorkpathTeamProcessor(parser=parser)
-    team_info_aggregate_repository=PickleTeamInfoAggregateRepository("./data/team_info_aggregate.pkl")
+    # Wire the container to this module for @inject to work
+    container.wire(modules=[__name__])
 
-    orchestrator = DebugOrchestrator(
-        team_info_processor=team_info_processor,
-        info_aggregator=TopicBasedInfoAggregator(
-            team_info_processor=team_info_processor,
-            repository=team_info_aggregate_repository,
-            azure_openai_model_id="gpt-5.1"
-        ),
-        collector=CollectorImpl(
-            search_client=TavilySearchClient(),
-            query_generator=QueryGenerator(
-                azure_openai_model_id="gpt-5.1"
-            ),
-            source_filter=SourceFilter(),
-            relevance_evaluator=RelevanceEvaluator(
-                azure_openai_model_id="gpt-5.1"
-            ),
-            max_results_per_query=3
-        ),
-        knowledge_base=KnowledgeBaseImpl(
-            storage_backend=FileStorageBackend(),
-            deduplicator=Deduplicator()
-        ),
-        dissemination_engine=NewsletterDisseminationEngine(
-            team_info_processor=team_info_processor
-        )
-    )
+    # Dependencies are automatically injected via the container
+    orchestrator = DebugOrchestrator()
     asyncio.run(orchestrator.run())

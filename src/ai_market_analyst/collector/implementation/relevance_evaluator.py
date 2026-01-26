@@ -1,6 +1,7 @@
 import json
 import os
 from typing import Optional, List, Callable
+from dependency_injector.wiring import inject, Provide
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
@@ -13,9 +14,10 @@ from ai_market_analyst.collector.domain.search_client import SearchResult
 
 
 class RelevanceEvaluator:
+    @inject
     def __init__(
         self,
-        azure_openai_model_id: str = "gpt-4o-mini",
+        azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         agent_factory: Optional[Callable[[Optional[str]], Agent]] = None
     ):
         self._azure_openai_model_id = azure_openai_model_id

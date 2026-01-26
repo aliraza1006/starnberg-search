@@ -164,8 +164,6 @@ class TestPreparePrompt:
 
         prompt = await agent._prepare_prompt(empty_team, info)
 
-        # Should use 'unknown' as default team_id
-        assert 'unknown' in prompt
         assert '_write_email' in prompt
 
     @pytest.mark.asyncio

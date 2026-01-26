@@ -67,7 +67,7 @@ async def test_storage_backend():
         print(f"  Initial load (empty): {len(items)} items")
 
         from datetime import datetime
-        from ai_market_analyst.knowledge_base.storage_model import StoredItem
+        from ai_market_analyst.knowledge_base import StoredItem
 
         test_item = StoredItem(
             id="test123",

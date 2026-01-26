@@ -24,8 +24,8 @@ from ai_market_analyst.collector import (
     QueryGenerator,
     RelevanceEvaluator,
     CollectorImpl,
+    SearchResult,
 )
-from ai_market_analyst.collector.search_client import SearchResult
 
 
 def has_tavily_credentials():

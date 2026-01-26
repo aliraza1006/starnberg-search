@@ -1,13 +1,15 @@
 import pickle
 import aiofiles
 from pathlib import Path
+from dependency_injector.wiring import inject, Provide
 
 from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
 
 
 class PickleTeamInfoAggregateRepository(TeamInfoAggregateRepository):
-    def __init__(self, file_path: str = "team_info_aggregate.pkl"):
+    @inject
+    def __init__(self, file_path: str = Provide["config.team_info_aggregate_file_path"]):
         self.file_path = Path(file_path)
         
     async def save(self, aggregate: InternalTeamInfoAggregate) -> None:

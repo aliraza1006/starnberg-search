@@ -1,5 +1,6 @@
 import asyncio
 from typing import Optional, Set
+from dependency_injector.wiring import inject, Provide
 
 from ai_market_analyst.domain.interfaces.collector import Collector
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
@@ -14,13 +15,14 @@ from ai_market_analyst.collector.implementation.relevance_evaluator import Relev
 
 
 class CollectorImpl(Collector):
+    @inject
     def __init__(
         self,
-        search_client: SearchClient,
-        query_generator: QueryGenerator,
-        source_filter: SourceFilter,
-        relevance_evaluator: RelevanceEvaluator,
-        max_results_per_query: int = 10,
+        search_client: SearchClient = Provide["search_client"],
+        query_generator: QueryGenerator = Provide["query_generator"],
+        source_filter: SourceFilter = Provide["source_filter"],
+        relevance_evaluator: RelevanceEvaluator = Provide["relevance_evaluator"],
+        max_results_per_query: int = Provide["config.max_results_per_query"],
     ):
         self._search_client = search_client
         self._query_generator = query_generator

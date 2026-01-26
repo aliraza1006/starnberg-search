@@ -2,16 +2,16 @@ import json
 import os
 from pathlib import Path
 from typing import List
+from dependency_injector.wiring import inject, Provide
 
 from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
 from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem
 
 
 class FileStorageBackend(StorageBackend):
-    def __init__(self, file_path: str | None = None):
-        self._file_path = file_path or os.getenv(
-            "KNOWLEDGE_BASE_FILE_PATH", "./data/knowledge_base.json"
-        )
+    @inject
+    def __init__(self, file_path: str = Provide["config.knowledge_base_file_path"]):
+        self._file_path = file_path
 
     async def load_all(self) -> List[StoredItem]:
         path = Path(self._file_path)
