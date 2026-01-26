@@ -2,7 +2,7 @@ import hashlib
 from typing import List, Set
 
 from ai_market_analyst.domain.data.collected_information import RelevantInfo
-from ai_market_analyst.knowledge_base.storage_model import StoredItem
+from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem
 
 
 class Deduplicator:

@@ -1,20 +1,10 @@
 import json
 import os
-from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import List
 
-from ai_market_analyst.knowledge_base.storage_model import StoredItem
-
-
-class StorageBackend(ABC):
-    @abstractmethod
-    async def load_all(self) -> List[StoredItem]:
-        pass
-
-    @abstractmethod
-    async def save_all(self, items: List[StoredItem]):
-        pass
+from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
+from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem
 
 
 class FileStorageBackend(StorageBackend):

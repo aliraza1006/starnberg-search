@@ -12,18 +12,18 @@ from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.team_info_processor.workpath_team_parser import WorkpathTeamParser
-from ai_market_analyst.team_info_processor.workpath_team_processor import WorkpathTeamProcessor
+from ai_market_analyst.team_info_processor import WorkpathTeamParser
+from ai_market_analyst.team_info_processor import WorkpathTeamProcessor
 from ai_market_analyst.info_aggregator import TopicBasedInfoAggregator
 from ai_market_analyst.collector import CollectorImpl
-from ai_market_analyst.knowledge_base.knowledge_base_impl import KnowledgeBaseImpl
-from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
+from ai_market_analyst.knowledge_base import KnowledgeBaseImpl
+from ai_market_analyst.dissemination_engine import NewsletterDisseminationEngine
 from ai_market_analyst.info_aggregator import PickleTeamInfoAggregateRepository
 from ai_market_analyst.collector import QueryGenerator
 from ai_market_analyst.collector import SourceFilter
 from ai_market_analyst.collector import RelevanceEvaluator
-from ai_market_analyst.knowledge_base.storage_backend import FileStorageBackend
-from ai_market_analyst.knowledge_base.deduplicator import Deduplicator
+from ai_market_analyst.knowledge_base import FileStorageBackend
+from ai_market_analyst.knowledge_base import Deduplicator
 
 logger = logging.getLogger(__name__)
 

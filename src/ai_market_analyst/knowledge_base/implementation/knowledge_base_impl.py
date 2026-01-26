@@ -5,9 +5,9 @@ from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
 from ai_market_analyst.domain.data.collected_information import CollectedInformation
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 
-from ai_market_analyst.knowledge_base.storage_model import StoredItem, ItemStatus
-from ai_market_analyst.knowledge_base.storage_backend import StorageBackend
-from ai_market_analyst.knowledge_base.deduplicator import Deduplicator
+from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem, ItemStatus
+from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
+from ai_market_analyst.knowledge_base.implementation.deduplicator import Deduplicator
 
 
 class KnowledgeBaseImpl(KnowledgeBase):
