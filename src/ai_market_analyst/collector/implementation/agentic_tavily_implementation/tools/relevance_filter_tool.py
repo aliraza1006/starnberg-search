@@ -1,8 +1,6 @@
 from typing import List
 import logging
 
-from pydantic import BaseModel, Field
-
 from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
 
 
@@ -21,25 +19,15 @@ class RelevantResultTracker:
     
     def mark_as_relevant(
         self,
-        title: str,
         url: str,
-        content: str,
         tagline: str,
-        reason: str,
-        relevant_topics: List[str],
-        published_date: str | None = None,
     ) -> str:
         """
         Mark a search result as relevant for competitive intelligence.
         
         Args:
-            title: The article title
-            url: The article URL
-            content: The article content
-            tagline: A concise 1-2 sentence summary focusing on the competitor action
-            reason: Explanation of the competitive threat or opportunity
-            relevant_topics: List of strategic topics this relates to
-            published_date: Optional publication date
+            url: The article URL (source)
+            tagline: A concise summary of the competitor action/news
             
         Returns:
             Confirmation message
@@ -54,15 +42,15 @@ class RelevantResultTracker:
             tagline=tagline,
             source=url,
             relevance_logic=RelevanceLogic(
-                reason=reason,
-                relevent_topics=relevant_topics,
+                reason="",
+                relevent_topics=[],
             ),
         )
         
         self._relevant_results.append(relevant_info)
         
-        logging.info(f"RelevantResultTracker: Marked as relevant: {title} ({url})")
-        return f"Marked as relevant: {title}"
+        logging.info(f"RelevantResultTracker: Marked as relevant: {url}")
+        return f"Marked as relevant: {tagline[:50]}..."
     
     def get_relevant_results(self) -> List[RelevantInfo]:
         """

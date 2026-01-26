@@ -218,12 +218,8 @@ class TestRelevantResultTracker:
         tracker = RelevantResultTracker()
         
         result = tracker.mark_as_relevant(
-            title="Test Article",
             url="https://example.com/article",
-            content="Test content",
-            tagline="Competitor launches new product",
-            reason="Direct competition in our market",
-            relevant_topics=["AI Strategy", "Product Launches"],
+            tagline="Competitor launches new product in AI space",
         )
         
         assert "Marked as relevant" in result
@@ -231,31 +227,21 @@ class TestRelevantResultTracker:
         
         results = tracker.get_relevant_results()
         assert len(results) == 1
-        assert results[0].tagline == "Competitor launches new product"
+        assert results[0].tagline == "Competitor launches new product in AI space"
         assert results[0].source == "https://example.com/article"
-        assert results[0].relevance_logic.reason == "Direct competition in our market"
-        assert "AI Strategy" in results[0].relevance_logic.relevent_topics
 
     def test_mark_duplicate_url(self):
         """Test that duplicate URLs are not marked twice."""
         tracker = RelevantResultTracker()
         
         tracker.mark_as_relevant(
-            title="First Article",
             url="https://example.com/article",
-            content="Content 1",
             tagline="Tagline 1",
-            reason="Reason 1",
-            relevant_topics=["Topic 1"],
         )
         
         result = tracker.mark_as_relevant(
-            title="Same Article",
             url="https://example.com/article",
-            content="Content 2",
             tagline="Tagline 2",
-            reason="Reason 2",
-            relevant_topics=["Topic 2"],
         )
         
         assert "already marked" in result
@@ -266,21 +252,13 @@ class TestRelevantResultTracker:
         tracker = RelevantResultTracker()
         
         tracker.mark_as_relevant(
-            title="Article 1",
             url="https://example.com/1",
-            content="Content 1",
             tagline="Tagline 1",
-            reason="Reason 1",
-            relevant_topics=["Topic A"],
         )
         
         tracker.mark_as_relevant(
-            title="Article 2",
             url="https://example.com/2",
-            content="Content 2",
             tagline="Tagline 2",
-            reason="Reason 2",
-            relevant_topics=["Topic B"],
         )
         
         assert tracker.get_marked_count() == 2
@@ -292,12 +270,8 @@ class TestRelevantResultTracker:
         tracker = RelevantResultTracker()
         
         tracker.mark_as_relevant(
-            title="Article",
             url="https://example.com/article",
-            content="Content",
             tagline="Tagline",
-            reason="Reason",
-            relevant_topics=["Topic"],
         )
         
         assert tracker.get_marked_count() == 1
@@ -312,12 +286,8 @@ class TestRelevantResultTracker:
         tracker = RelevantResultTracker()
         
         tracker.mark_as_relevant(
-            title="Article",
             url="https://example.com/article",
-            content="Content",
             tagline="Tagline",
-            reason="Reason",
-            relevant_topics=["Topic"],
         )
         
         results1 = tracker.get_relevant_results()
