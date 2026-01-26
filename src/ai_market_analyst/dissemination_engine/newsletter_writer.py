@@ -5,6 +5,7 @@
 # 2. Decides which information is relevant for the team
 # 3. Uses _write_email tool to create and save the newsletter when relevant
 #
+import os
 from pathlib import Path
 from typing import List
 from datetime import datetime
@@ -152,7 +153,7 @@ class NewsletterAgent:
             Configured Agno Agent with email writing capabilities
         """
         return Agent(
-            model=AzureOpenAI(id="gpt-5-mini"),
+            model=AzureOpenAI(id=os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME", "gpt-5-mini")),
             name="Newsletter Agent",
             role="Technical Newsletter Creator",
             instructions="""You are an expert technical newsletter creator. Your job is to:
