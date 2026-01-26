@@ -135,7 +135,12 @@ Existing topics: {topics_str if topics_str else "None"}
 
 Teams to analyze:
 
-For each team, determine the most relevant topic(s) that would help track competitors and market trends."""
+For each team, determine the most relevant topic(s) that would help track competitors and market trends.
+Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
+- Reuse existing topics whenever possible.
+- Keep the total number of topics strictly less than the number of teams being analyzed.
+- Only create a new topic if no existing topic can reasonably cover the team's news needs.
+- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed."""
         return len(base_prompt) // self.CHARS_PER_TOKEN_ESTIMATE
     
     def _estimate_team_tokens(self, team: TeamInfo) -> int:
@@ -203,6 +208,11 @@ If the team wouldn't be interested in competitor intelligence, return an empty l
 You can either:
 1. Use existing topics if they match
 2. Create new topics if needed (pass them in the new_topics parameter)
+Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
+- Reuse existing topics whenever possible.
+- Keep the total number of topics strictly less than the number of teams in this batch.
+- Only create a new topic if no existing topic can reasonably cover the team's news needs.
+- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed.
 
 CRITICAL: You MUST call save_topic_assignments exactly once with ALL teams in a single call.
 The function requires a single dictionary parameter called 'assignments' where:
