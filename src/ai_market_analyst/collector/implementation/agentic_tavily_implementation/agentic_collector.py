@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Optional, Set, List
+from typing import Optional, List
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
@@ -10,23 +10,21 @@ from ai_market_analyst.domain.interfaces.collector import Collector
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.domain.data.collected_information import CollectedInformation, RelevantInfo, RelevanceLogic
+from ai_market_analyst.domain.data.collected_information import CollectedInformation
 
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
     TavilySearchTool,
-    TavilySearchResult,
 )
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
-    RelevanceFilterTool,
+    RelevantResultTracker,
 )
 
 
 class AgenticCollector(Collector):
     """
-    A collector implementation that uses a single central agent with tools.
-    
-    The agent autonomously decides when to search and filter results based on
-    the provided context (topics, company info, expert input).
+    A collector implementation that uses a single central agent with two tools:
+    1. tavily_search - Search for news (with built-in filtering and deduplication)
+    2. mark_as_relevant - Mark a result as relevant for competitive intelligence
     """
     
     def __init__(
@@ -39,10 +37,8 @@ class AgenticCollector(Collector):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
-        self._relevance_filter_tool = RelevanceFilterTool()
-        self._seen_urls: Set[str] = set()
 
-    def _create_agent(self, instructions: str) -> Agent:
+    def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
         azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
         
@@ -56,49 +52,24 @@ class AgenticCollector(Collector):
             """
             Search for news articles about competitors using the Tavily API.
             
+            Results are automatically filtered to remove:
+            - Blocked domains (social media sites like Twitter, Facebook, LinkedIn, etc.)
+            - Duplicate URLs from previous searches in this session
+            
             Args:
                 query: The search query to execute. Should be specific and target competitor news.
                 max_results: Maximum number of results to return (default: 10)
                 
             Returns:
-                JSON string containing search results with title, url, content, and score.
+                JSON string containing filtered search results with title, url, content, and score.
             """
             output = await self._tavily_search_tool.search(query, max_results)
-            return json.dumps([r.model_dump() for r in output.results], indent=2)
+            return json.dumps({
+                "results": [r.model_dump() for r in output.results],
+                "filtered_count": output.filtered_count,
+                "duplicate_count": output.duplicate_count,
+            }, indent=2)
 
-        @tool
-        def filter_blocked_domains(results_json: str) -> str:
-            """
-            Filter out results from blocked social media domains.
-            
-            Args:
-                results_json: JSON string of search results to filter
-                
-            Returns:
-                JSON string of filtered results (blocked domains removed)
-            """
-            results_data = json.loads(results_json)
-            results = [TavilySearchResult(**r) for r in results_data]
-            filtered = self._relevance_filter_tool.filter_blocked_domains(results)
-            return json.dumps([r.model_dump() for r in filtered], indent=2)
-
-        @tool
-        def deduplicate_results(results_json: str) -> str:
-            """
-            Remove duplicate results based on URL.
-            
-            Args:
-                results_json: JSON string of search results to deduplicate
-                
-            Returns:
-                JSON string of unique results (duplicates removed)
-            """
-            results_data = json.loads(results_json)
-            results = [TavilySearchResult(**r) for r in results_data]
-            unique = self._relevance_filter_tool.deduplicate_by_url(results, self._seen_urls)
-            return json.dumps([r.model_dump() for r in unique], indent=2)
-
-        @tool
         def mark_as_relevant(
             title: str,
             url: str,
@@ -124,13 +95,15 @@ class AgenticCollector(Collector):
             Returns:
                 Confirmation that the result was marked as relevant
             """
-            return json.dumps({
-                "status": "marked_relevant",
-                "tagline": tagline,
-                "url": url,
-                "reason": reason,
-                "relevant_topics": relevant_topics,
-            })
+            return tracker.mark_as_relevant(
+                title=title,
+                url=url,
+                content=content,
+                tagline=tagline,
+                reason=reason,
+                relevant_topics=relevant_topics,
+                published_date=published_date,
+            )
 
         return Agent(
             model=AzureOpenAI(
@@ -140,7 +113,7 @@ class AgenticCollector(Collector):
                 api_version="2024-10-21"
             ),
             instructions=instructions,
-            tools=[tavily_search, filter_blocked_domains, deduplicate_results, mark_as_relevant],
+            tools=[tavily_search, mark_as_relevant],
             markdown=False,
         )
 
@@ -150,18 +123,14 @@ class AgenticCollector(Collector):
 Your task is to gather relevant news about competitors based on the strategic topics provided.
 
 You have access to the following tools:
-1. **tavily_search**: Search for news articles about competitors
-2. **filter_blocked_domains**: Remove results from social media sites
-3. **deduplicate_results**: Remove duplicate URLs
-4. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
+1. **tavily_search**: Search for news articles about competitors. Results are automatically filtered to remove social media sites and duplicate URLs.
+2. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
 
 WORKFLOW:
 1. For each strategic topic, generate 2-3 targeted search queries about competitor activities
-2. Execute searches using tavily_search
-3. Filter out blocked domains using filter_blocked_domains
-4. Deduplicate results using deduplicate_results
-5. Evaluate each remaining result for competitive intelligence value
-6. For relevant results, call mark_as_relevant with:
+2. Execute searches using tavily_search (results are already filtered and deduplicated)
+3. Evaluate each result for competitive intelligence value
+4. For relevant results, call mark_as_relevant with:
    - A concise tagline summarizing the competitor action
    - A reason explaining the competitive implication (threat/opportunity)
    - The relevant topics
@@ -206,52 +175,14 @@ Max results per search: {self._max_results_per_query}"""
         expert_input: Optional[ExpertInput] = None,
         company_info: Optional[CompanyInfo] = None,
     ) -> CollectedInformation:
-        self._seen_urls.clear()
+        self._tavily_search_tool.clear_seen_urls()
+        
+        tracker = RelevantResultTracker()
         
         system_prompt = self._build_system_prompt()
         user_prompt = self._build_user_prompt(team_info_aggregate, expert_input, company_info)
         
-        agent = self._create_agent(system_prompt)
-        response = await agent.arun(input=user_prompt)
+        agent = self._create_agent(system_prompt, tracker)
+        await agent.arun(input=user_prompt)
         
-        relevant_info_list: List[RelevantInfo] = []
-        
-        if response.tool_calls:
-            for tool_call in response.tool_calls:
-                if tool_call.get("name") == "mark_as_relevant":
-                    args = tool_call.get("arguments", {})
-                    if isinstance(args, str):
-                        args = json.loads(args)
-                    
-                    relevant_info_list.append(
-                        RelevantInfo(
-                            tagline=args.get("tagline", ""),
-                            source=args.get("url", ""),
-                            relevance_logic=RelevanceLogic(
-                                reason=args.get("reason", ""),
-                                relevent_topics=args.get("relevant_topics", []),
-                            ),
-                        )
-                    )
-        
-        if response.messages:
-            for message in response.messages:
-                if hasattr(message, 'tool_calls') and message.tool_calls:
-                    for tc in message.tool_calls:
-                        if hasattr(tc, 'function') and tc.function.name == "mark_as_relevant":
-                            args = tc.function.arguments
-                            if isinstance(args, str):
-                                args = json.loads(args)
-                            
-                            relevant_info_list.append(
-                                RelevantInfo(
-                                    tagline=args.get("tagline", ""),
-                                    source=args.get("url", ""),
-                                    relevance_logic=RelevanceLogic(
-                                        reason=args.get("reason", ""),
-                                        relevent_topics=args.get("relevant_topics", []),
-                                    ),
-                                )
-                            )
-        
-        return CollectedInformation(information=relevant_info_list)
+        return CollectedInformation(information=tracker.get_relevant_results())

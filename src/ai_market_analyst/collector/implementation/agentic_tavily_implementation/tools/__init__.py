@@ -5,10 +5,7 @@ from ai_market_analyst.collector.implementation.agentic_tavily_implementation.to
     TavilySearchOutput,
 )
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
-    RelevanceFilterTool,
-    RelevantResult,
-    RelevanceFilterInput,
-    RelevanceFilterOutput,
+    RelevantResultTracker,
 )
 
 __all__ = [
@@ -16,8 +13,5 @@ __all__ = [
     "TavilySearchResult",
     "TavilySearchInput",
     "TavilySearchOutput",
-    "RelevanceFilterTool",
-    "RelevantResult",
-    "RelevanceFilterInput",
-    "RelevanceFilterOutput",
+    "RelevantResultTracker",
 ]

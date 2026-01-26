@@ -1,101 +1,88 @@
-from typing import List, Set
-from urllib.parse import urlparse
+from typing import List
+import logging
 
 from pydantic import BaseModel, Field
 
-from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
-    TavilySearchResult,
-)
+from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
 
 
-class RelevantResult(BaseModel):
-    """A search result that has been evaluated as relevant."""
-    title: str
-    url: str
-    content: str
-    published_date: str | None = None
-    tagline: str = Field(..., description="A concise summary of the competitor action")
-    reason: str = Field(..., description="Explanation of the competitive implication")
-    relevant_topics: List[str] = Field(default_factory=list, description="Topics this result is relevant to")
-
-
-class RelevanceFilterInput(BaseModel):
-    """Input schema for the Relevance Filter tool."""
-    results: List[TavilySearchResult] = Field(..., description="Search results to filter")
-    topic: str = Field(..., description="The strategic topic to evaluate relevance against")
-    company_strategy: str | None = Field(default=None, description="Company strategy context")
-    expert_guidelines: str | None = Field(default=None, description="Expert guidelines for filtering")
-
-
-class RelevanceFilterOutput(BaseModel):
-    """Output schema for the Relevance Filter tool."""
-    relevant_results: List[RelevantResult]
-    filtered_count: int
-    original_count: int
-
-
-class RelevanceFilterTool:
-    """Tool for filtering search results based on relevance to competitive intelligence."""
+class RelevantResultTracker:
+    """
+    Tracker for relevant results marked by the agent.
     
-    DEFAULT_BLOCKED_DOMAINS: Set[str] = {
-        "pinterest.com",
-        "facebook.com",
-        "twitter.com",
-        "instagram.com",
-        "tiktok.com",
-        "reddit.com",
-        "quora.com",
-        "medium.com",
-        "linkedin.com",
-    }
-
-    def __init__(
+    Similar to TopicAssignmentTracker, this class tracks results that the agent
+    marks as relevant via the mark_as_relevant tool, allowing them to be retrieved
+    at the end of the collection process.
+    """
+    
+    def __init__(self):
+        self._relevant_results: List[RelevantInfo] = []
+        self._marked_urls: set = set()
+    
+    def mark_as_relevant(
         self,
-        blocked_domains: List[str] | None = None,
-    ):
-        self._blocked_domains: Set[str] = set(blocked_domains) if blocked_domains else self.DEFAULT_BLOCKED_DOMAINS
-
-    def _extract_domain(self, url: str) -> str:
-        parsed = urlparse(url)
-        domain = parsed.netloc.lower()
-        if domain.startswith("www."):
-            domain = domain[4:]
-        return domain
-
-    def _is_blocked_domain(self, url: str) -> bool:
-        domain = self._extract_domain(url)
-        return any(domain.endswith(blocked) for blocked in self._blocked_domains)
-
-    def filter_blocked_domains(self, results: List[TavilySearchResult]) -> List[TavilySearchResult]:
+        title: str,
+        url: str,
+        content: str,
+        tagline: str,
+        reason: str,
+        relevant_topics: List[str],
+        published_date: str | None = None,
+    ) -> str:
         """
-        Filter out results from blocked domains.
+        Mark a search result as relevant for competitive intelligence.
         
         Args:
-            results: List of search results to filter
+            title: The article title
+            url: The article URL
+            content: The article content
+            tagline: A concise 1-2 sentence summary focusing on the competitor action
+            reason: Explanation of the competitive threat or opportunity
+            relevant_topics: List of strategic topics this relates to
+            published_date: Optional publication date
             
         Returns:
-            List of results not from blocked domains
+            Confirmation message
         """
-        return [r for r in results if not self._is_blocked_domain(r.url)]
-
-    def deduplicate_by_url(
-        self, 
-        results: List[TavilySearchResult], 
-        seen_urls: Set[str]
-    ) -> List[TavilySearchResult]:
-        """
-        Remove duplicate results based on URL.
+        if url in self._marked_urls:
+            logging.info(f"RelevantResultTracker: URL already marked: {url}")
+            return f"URL already marked as relevant: {url}"
         
-        Args:
-            results: List of search results to deduplicate
-            seen_urls: Set of URLs already seen
-            
-        Returns:
-            List of unique results (also updates seen_urls in place)
+        self._marked_urls.add(url)
+        
+        relevant_info = RelevantInfo(
+            tagline=tagline,
+            source=url,
+            relevance_logic=RelevanceLogic(
+                reason=reason,
+                relevent_topics=relevant_topics,
+            ),
+        )
+        
+        self._relevant_results.append(relevant_info)
+        
+        logging.info(f"RelevantResultTracker: Marked as relevant: {title} ({url})")
+        return f"Marked as relevant: {title}"
+    
+    def get_relevant_results(self) -> List[RelevantInfo]:
         """
-        unique_results = []
-        for result in results:
-            if result.url not in seen_urls:
-                seen_urls.add(result.url)
-                unique_results.append(result)
-        return unique_results
+        Get all results that have been marked as relevant.
+        
+        Returns:
+            List of RelevantInfo objects
+        """
+        return self._relevant_results.copy()
+    
+    def get_marked_count(self) -> int:
+        """
+        Get the count of results marked as relevant.
+        
+        Returns:
+            Number of marked results
+        """
+        return len(self._relevant_results)
+    
+    def clear(self) -> None:
+        """Clear all tracked results."""
+        self._relevant_results.clear()
+        self._marked_urls.clear()
