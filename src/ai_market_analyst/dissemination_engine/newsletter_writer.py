@@ -125,7 +125,7 @@ class NewsletterAgent:
                 f"### Item {idx}",
                 f"**Tagline**: {info.tagline}",
                 f"**Source**: {info.source}",
-                f"**Topics**: {', '.join(info.relevance_logic.relevent_topics)}",
+                f"**Topics**: {', '.join(info.relevance_logic.relevant_topics)}",
                 f"**Reason**: {info.relevance_logic.reason}",
                 ""
             ])

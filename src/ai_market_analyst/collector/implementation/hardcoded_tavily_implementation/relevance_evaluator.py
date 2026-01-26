@@ -132,7 +132,7 @@ Rules:
                 source=result.url,
                 relevance_logic=RelevanceLogic(
                     reason=data.get("reason", ""),
-                    relevent_topics=data.get("relevant_topics", [topic.name]),
+                    relevant_topics=data.get("relevant_topics", [topic.name]),
                 ),
             )
         except json.JSONDecodeError:

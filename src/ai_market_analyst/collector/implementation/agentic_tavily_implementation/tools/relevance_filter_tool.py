@@ -21,13 +21,17 @@ class RelevantResultTracker:
         self,
         url: str,
         tagline: str,
+        relevant_topics: List[str],
+        reason: str,
     ) -> str:
         """
         Mark a search result as relevant for competitive intelligence.
         
         Args:
             url: The article URL (source)
-            tagline: A concise summary of the competitor action/news
+            tagline: A concise summary of the competitor action
+            relevant_topics: List of strategic topics this relates to
+            reason: Explanation of the competitive implication
             
         Returns:
             Confirmation message
@@ -42,15 +46,15 @@ class RelevantResultTracker:
             tagline=tagline,
             source=url,
             relevance_logic=RelevanceLogic(
-                reason="",
-                relevent_topics=[],
+                reason=reason,
+                relevant_topics=relevant_topics,
             ),
         )
         
         self._relevant_results.append(relevant_info)
         
         logging.info(f"RelevantResultTracker: Marked as relevant: {url}")
-        return f"Marked as relevant: {tagline[:50]}..."
+        return f"Marked as relevant: {url}"
     
     def get_relevant_results(self) -> List[RelevantInfo]:
         """

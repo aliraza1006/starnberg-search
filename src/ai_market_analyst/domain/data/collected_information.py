@@ -4,7 +4,7 @@ from typing import List, Optional
 
 class RelevanceLogic(BaseModel):
     reason: str
-    relevent_topics: List[str]
+    relevant_topics: List[str]
 
 
 class RelevantInfo(BaseModel):

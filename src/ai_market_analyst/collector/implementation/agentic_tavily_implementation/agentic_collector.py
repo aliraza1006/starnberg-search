@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Optional
+from typing import Optional, List
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
@@ -73,6 +73,8 @@ class AgenticCollector(Collector):
         def mark_as_relevant(
             url: str,
             tagline: str,
+            relevant_topics: List[str],
+            reason: str,
         ) -> str:
             """
             Mark a search result as relevant for competitive intelligence.
@@ -80,12 +82,19 @@ class AgenticCollector(Collector):
             
             Args:
                 url: The article URL
-                tagline: A concise 1-2 sentence summary of the competitor action/news
+                tagline: A concise summary of the competitor action
+                relevant_topics: List of strategic topics this relates to
+                reason: Explanation of the competitive implication
                 
             Returns:
                 Confirmation that the result was marked as relevant
             """
-            return tracker.mark_as_relevant(url=url, tagline=tagline)
+            return tracker.mark_as_relevant(
+                url=url,
+                tagline=tagline,
+                relevant_topics=relevant_topics,
+                reason=reason,
+            )
 
         return Agent(
             model=AzureOpenAI(
@@ -106,13 +115,16 @@ Your task is to gather relevant news about competitors based on the strategic to
 
 You have access to the following tools:
 1. **tavily_search**: Search for news articles about competitors. Results are automatically filtered to remove social media sites and duplicate URLs.
-2. **mark_as_relevant**: Mark a result as relevant by providing the URL and a concise tagline summary.
+2. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
 
 WORKFLOW:
 1. For each strategic topic, generate 2-3 targeted search queries about competitor activities
 2. Execute searches using tavily_search (results are already filtered and deduplicated)
 3. Evaluate each result for competitive intelligence value
-4. For relevant results, call mark_as_relevant(url, tagline) where tagline is a concise 1-2 sentence summary
+4. For relevant results, call mark_as_relevant with:
+   - A concise tagline summarizing the competitor action
+   - A reason explaining the competitive implication (threat/opportunity)
+   - The relevant topics
 
 RELEVANCE CRITERIA - Only mark as relevant if the article contains:
 - Pricing changes or new pricing strategies
