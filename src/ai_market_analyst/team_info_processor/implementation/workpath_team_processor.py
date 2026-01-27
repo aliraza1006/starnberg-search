@@ -26,6 +26,7 @@ class WorkpathTeamProcessor(TeamInfoProcessor):
                 "lead_id": team.data["lead_id"],
                 "name": team.data["name"],
                 "parents": team.data["parents"],
+                "description": team.data["description"],
             }
             filtered_teams.append(team)
         return filtered_teams
