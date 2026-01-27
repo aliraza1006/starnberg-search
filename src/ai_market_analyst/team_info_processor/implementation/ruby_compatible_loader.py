@@ -1,0 +1,43 @@
+import yaml
+
+
+class RubyCompatibleLoader(yaml.SafeLoader):
+    """YAML loader that handles Ruby-specific tags from Rails exports.
+    
+    Ruby/Rails exports YAML with custom tags like:
+    - !ruby/object:ActiveSupport::TimeWithZone
+    - !ruby/object:ActiveSupport::TimeZone
+    - !ruby/hash:HashWithIndifferentAccess
+    
+    This loader registers a handler for all !ruby/ prefixed tags,
+    extracting useful values instead of crashing.
+    """
+    pass
+
+
+def _construct_ruby_object(loader: yaml.SafeLoader, tag_suffix: str, node: yaml.Node):
+    """Handle Ruby object tags by extracting the basic value.
+    
+    Args:
+        loader: The YAML loader instance
+        tag_suffix: The part after '!ruby/' (e.g., 'object:ActiveSupport::TimeWithZone')
+        node: The YAML node to process
+        
+    Returns:
+        The extracted Python value, or None if unable to parse
+    """
+    if isinstance(node, yaml.MappingNode):
+        mapping = loader.construct_mapping(node)
+        # ActiveSupport::TimeWithZone stores the UTC time in 'utc' key
+        if 'utc' in mapping:
+            return mapping['utc']
+        return mapping
+    elif isinstance(node, yaml.ScalarNode):
+        return loader.construct_scalar(node)
+    elif isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node)
+    return None
+
+
+# Register handler for all Ruby tags (they start with !ruby/)
+RubyCompatibleLoader.add_multi_constructor('!ruby/', _construct_ruby_object)

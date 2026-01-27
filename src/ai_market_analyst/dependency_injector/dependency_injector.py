@@ -28,12 +28,12 @@ class Container(containers.DeclarativeContainer):
     
     # --- Team Info Processor ---
     workpath_team_parser = providers.Singleton(
-        "ai_market_analyst.team_info_processor.workpath_team_parser.WorkpathTeamParser",
+        "ai_market_analyst.team_info_processor.implementation.workpath_team_parser.WorkpathTeamParser",
         yaml_file_path=config.team_info_file_path,
     )
 
     team_info_processor = providers.Singleton(
-        "ai_market_analyst.team_info_processor.workpath_team_processor.WorkpathTeamProcessor",
+        "ai_market_analyst.team_info_processor.implementation.workpath_team_processor.WorkpathTeamProcessor",
         parser=workpath_team_parser,
     )
 
