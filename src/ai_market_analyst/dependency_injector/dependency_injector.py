@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+from typing import Dict, Optional
 import dotenv
 from dependency_injector import containers, providers
 
@@ -13,25 +15,34 @@ from ai_market_analyst.domain.interfaces.dissemination_engine import Disseminati
 from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
 from ai_market_analyst.collector.domain.search_client import SearchClient
+from ai_market_analyst.multi_tenant.tenant_config import TenantConfig
+from ai_market_analyst.multi_tenant.tenant_registry import get_tenant_registry
 
 
-class Container(containers.DeclarativeContainer):
+class TenantContainer(containers.DeclarativeContainer):
+    """
+    Tenant-scoped container that provides tenant-specific service instances.
+    
+    Each tenant gets isolated:
+    - Team info file path
+    - Team info aggregate repository
+    - Knowledge base storage
+    - Email output directory
+    """
     config = providers.Configuration()
+    tenant_config = providers.Dependency(instance_of=TenantConfig)
 
-    # --- Configuration defaults ---
-    config.team_info_file_path.from_env("TEAM_INFO_FILE_PATH", default="./data/teams.yml")
-    config.team_info_aggregate_file_path.from_env("TEAM_INFO_AGGREGATE_FILE_PATH", default="./data/team_info_aggregate.pkl")
-    config.knowledge_base_file_path.from_env("KNOWLEDGE_BASE_FILE_PATH", default="./data/knowledge_base.json")
+    # --- Shared Configuration (from env) ---
     config.azure_openai_model_id.from_env("AZURE_OPENAI_DEPLOYMENT_NAME", default="gpt-5.1")
     config.collector_max_results_per_query.from_env("COLLECTOR_MAX_RESULTS_PER_QUERY", as_=int, default=3)
     config.collector_number_of_days_back.from_env("COLLECTOR_NUMBER_OF_DAYS_BACK", as_=int, default=7)
     config.topic_aggregator_max_batch_size.from_env("TOPIC_AGGREGATOR_MAX_BATCH_SIZE", as_=int, default=30)
     config.topic_aggregator_max_context_tokens.from_env("TOPIC_AGGREGATOR_MAX_CONTEXT_TOKENS", as_=int, default=100000)
 
-    # --- Team Info Processor ---
+    # --- Team Info Processor (tenant-specific paths) ---
     workpath_team_parser = providers.Singleton(
         "ai_market_analyst.team_info_processor.implementation.workpath_team_parser.WorkpathTeamParser",
-        yaml_file_path=config.team_info_file_path,
+        yaml_file_path=tenant_config.provided.team_info_file_path,
     )
 
     team_info_processor = providers.Singleton(
@@ -39,10 +50,10 @@ class Container(containers.DeclarativeContainer):
         parser=workpath_team_parser,
     )
 
-    # --- Info Aggregator ---
+    # --- Info Aggregator (tenant-specific paths) ---
     team_info_aggregate_repository = providers.Singleton(
         "ai_market_analyst.info_aggregator.implementation.pickle_team_info_aggregate_repository.PickleTeamInfoAggregateRepository",
-        file_path=config.team_info_aggregate_file_path,
+        file_path=tenant_config.provided.team_info_aggregate_file_path,
     )
 
     info_aggregator = providers.Singleton(
@@ -51,7 +62,7 @@ class Container(containers.DeclarativeContainer):
         repository=team_info_aggregate_repository,
     )
 
-    # --- Collector ---
+    # --- Collector (shared, no tenant-specific state) ---
     search_client = providers.Singleton(
         "ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client.TavilySearchClient",
     )
@@ -74,10 +85,10 @@ class Container(containers.DeclarativeContainer):
         "ai_market_analyst.collector.implementation.agentic_tavily_implementation.agentic_collector.AgenticCollector",
     )
 
-    # --- Knowledge Base ---
+    # --- Knowledge Base (tenant-specific paths) ---
     storage_backend = providers.Singleton(
         "ai_market_analyst.knowledge_base.implementation.file_storage_backend.FileStorageBackend",
-        file_path=config.knowledge_base_file_path,
+        file_path=tenant_config.provided.knowledge_base_file_path,
     )
 
     deduplicator = providers.Singleton(
@@ -90,11 +101,32 @@ class Container(containers.DeclarativeContainer):
         deduplicator=deduplicator,
     )
 
-    # --- Dissemination Engine ---
+    # --- Dissemination Engine (tenant-specific paths) ---
     dissemination_engine = providers.Singleton(
         "ai_market_analyst.dissemination_engine.dissemination_engine.NewsletterDisseminationEngine",
         team_info_processor=team_info_processor,
+        emails_dir=tenant_config.provided.emails_folder_path,
     )
 
 
-container = Container()
+def get_tenant_container(tenant_id: str) -> TenantContainer:
+    """
+    Create a container for the specified tenant.
+    
+    This function should be called once per process. Each process should
+    create its own container to ensure proper isolation.
+    
+    Usage:
+        container = get_tenant_container("workpath")
+        processor = container.team_info_processor()
+    """
+    registry = get_tenant_registry()
+    tenant_config = registry.get_tenant(tenant_id)
+    
+    if tenant_config is None:
+        raise ValueError(f"Unknown tenant: {tenant_id}. Available: {registry.get_tenant_ids()}")
+    
+    tenant_config.ensure_directories_exist()
+    container = TenantContainer(tenant_config=tenant_config)
+    
+    return container

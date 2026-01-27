@@ -24,16 +24,21 @@ class NewsletterDisseminationEngine(DisseminationEngine):
     """
 
     @inject
-    def __init__(self, team_info_processor: TeamInfoProcessor = Provide["team_info_processor"], emails_dir: Optional[Path] = None):
+    def __init__(
+        self,
+        team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
+        emails_dir: Optional[str] = Provide["config.emails_folder_path"],
+    ):
         """
         Initialize the newsletter dissemination engine.
 
         Args:
             team_info_processor: Provides access to team information
-            emails_dir: Optional path for emails directory
+            emails_dir: Optional path for emails directory (string or Path)
         """
         self.team_info_processor = team_info_processor
-        self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
+        emails_path = Path(emails_dir) if emails_dir else None
+        self.newsletter_agent = NewsletterAgent(emails_dir=emails_path)
 
     async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut) -> List[TeamNewsletter]:
         """
