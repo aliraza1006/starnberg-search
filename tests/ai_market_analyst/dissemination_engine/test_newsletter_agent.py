@@ -46,7 +46,7 @@ class TestPreparePrompt:
                 source="https://python.org/news",
                 relevance_logic=RelevanceLogic(
                     reason="Major Python release",
-                    relevent_topics=["Python", "Performance"]
+                    relevant_topics=["Python", "Performance"]
                 )
             ),
             RelevantInfo(
@@ -54,7 +54,7 @@ class TestPreparePrompt:
                 source="https://postgresql.org",
                 relevance_logic=RelevanceLogic(
                     reason="Database improvements",
-                    relevent_topics=["Databases", "PostgreSQL"]
+                    relevant_topics=["Databases", "PostgreSQL"]
                 )
             ),
             RelevantInfo(
@@ -62,7 +62,7 @@ class TestPreparePrompt:
                 source="https://react.dev",
                 relevance_logic=RelevanceLogic(
                     reason="Frontend framework update",
-                    relevent_topics=["React", "Frontend"]
+                    relevant_topics=["React", "Frontend"]
                 )
             )
         ]
@@ -134,7 +134,7 @@ class TestPreparePrompt:
                 source="https://test.com",
                 relevance_logic=RelevanceLogic(
                     reason="Test reason",
-                    relevent_topics=["Testing"]
+                    relevant_topics=["Testing"]
                 )
             )
         ]
@@ -157,7 +157,7 @@ class TestPreparePrompt:
                 source="https://test.com",
                 relevance_logic=RelevanceLogic(
                     reason="Test reason",
-                    relevent_topics=["Testing"]
+                    relevant_topics=["Testing"]
                 )
             )
         ]
@@ -176,7 +176,7 @@ class TestPreparePrompt:
                 source="https://single.com",
                 relevance_logic=RelevanceLogic(
                     reason="Only reason",
-                    relevent_topics=["Python"]
+                    relevant_topics=["Python"]
                 )
             )
         ]
@@ -198,7 +198,7 @@ class TestPreparePrompt:
                 source=f"https://source{i}.com",
                 relevance_logic=RelevanceLogic(
                     reason=f"Reason {i}",
-                    relevent_topics=[f"Topic{i}"]
+                    relevant_topics=[f"Topic{i}"]
                 )
             )
             for i in range(20)
@@ -233,7 +233,7 @@ class TestPromptFormatting:
                 source="https://test.com",
                 relevance_logic=RelevanceLogic(
                     reason="Testing",
-                    relevent_topics=["Python"]
+                    relevant_topics=["Python"]
                 )
             )
         ]
@@ -254,7 +254,7 @@ class TestPromptFormatting:
             RelevantInfo(
                 tagline=f"Item {i}",
                 source=f"https://item{i}.com",
-                relevance_logic=RelevanceLogic(reason=f"Reason {i}", relevent_topics=[])
+                relevance_logic=RelevanceLogic(reason=f"Reason {i}", relevant_topics=[])
             )
             for i in range(5)
         ]
@@ -287,7 +287,7 @@ class TestProcessTeam:
                 source="https://python.org/news",
                 relevance_logic=RelevanceLogic(
                     reason="Major Python release",
-                    relevent_topics=["Python"]
+                    relevant_topics=["Python"]
                 )
             )
         ]

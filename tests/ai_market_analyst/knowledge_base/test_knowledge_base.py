@@ -32,17 +32,17 @@ async def test_deduplicator():
     item1 = RelevantInfo(
         tagline="News about OpenAI",
         source="https://example.com/article1",
-        relevance_logic=RelevanceLogic(reason="Competitor news", relevent_topics=["AI"]),
+        relevance_logic=RelevanceLogic(reason="Competitor news", relevant_topics=["AI"]),
     )
     item2 = RelevantInfo(
         tagline="Different news",
         source="https://example.com/article2",
-        relevance_logic=RelevanceLogic(reason="Market update", relevent_topics=["Market"]),
+        relevance_logic=RelevanceLogic(reason="Market update", relevant_topics=["Market"]),
     )
     item3_duplicate = RelevantInfo(
         tagline="Same URL different tagline",
         source="https://example.com/article1",
-        relevance_logic=RelevanceLogic(reason="Same source", relevent_topics=["AI"]),
+        relevance_logic=RelevanceLogic(reason="Same source", relevant_topics=["AI"]),
     )
 
     key1 = deduplicator.get_duplicate_key(item1)
@@ -74,7 +74,7 @@ async def test_storage_backend():
             relevant_info=RelevantInfo(
                 tagline="Test news",
                 source="https://test.com/news",
-                relevance_logic=RelevanceLogic(reason="Test", relevent_topics=["Test"]),
+                relevance_logic=RelevanceLogic(reason="Test", relevant_topics=["Test"]),
             ),
             status=ItemStatus.PENDING,
             created_at=datetime.now(),
@@ -107,7 +107,7 @@ async def test_knowledge_base_add_and_retrieve():
                     source="https://news.com/openai-gpt5",
                     relevance_logic=RelevanceLogic(
                         reason="Major competitor product launch",
-                        relevent_topics=["OpenAI", "Product Launch"],
+                        relevant_topics=["OpenAI", "Product Launch"],
                     ),
                 ),
                 RelevantInfo(
@@ -115,7 +115,7 @@ async def test_knowledge_base_add_and_retrieve():
                     source="https://news.com/anthropic-funding",
                     relevance_logic=RelevanceLogic(
                         reason="Competitor funding round",
-                        relevent_topics=["Anthropic", "Funding"],
+                        relevant_topics=["Anthropic", "Funding"],
                     ),
                 ),
             ]

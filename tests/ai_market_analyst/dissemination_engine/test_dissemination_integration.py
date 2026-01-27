@@ -37,7 +37,7 @@ class TestIntegration:
                     source="https://test.com",
                     relevance_logic=RelevanceLogic(
                         reason="Test reason",
-                        relevent_topics=["Testing"]
+                        relevant_topics=["Testing"]
                     )
                 )
             ]
@@ -98,7 +98,7 @@ class TestIntegration:
                     source="https://python.org",
                     relevance_logic=RelevanceLogic(
                         reason="Language update",
-                        relevent_topics=["Python", "Backend"]
+                        relevant_topics=["Python", "Backend"]
                     )
                 ),
                 RelevantInfo(
@@ -106,7 +106,7 @@ class TestIntegration:
                     source="https://react.dev",
                     relevance_logic=RelevanceLogic(
                         reason="Frontend framework",
-                        relevent_topics=["React", "Frontend"]
+                        relevant_topics=["React", "Frontend"]
                     )
                 )
             ]
@@ -178,7 +178,7 @@ class TestIntegration:
                     source="https://test.com",
                     relevance_logic=RelevanceLogic(
                         reason="Test",
-                        relevent_topics=["Testing"]
+                        relevant_topics=["Testing"]
                     )
                 )
             ]

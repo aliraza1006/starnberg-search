@@ -53,7 +53,7 @@ class TestDisseminate:
                     source="https://python.org/news",
                     relevance_logic=RelevanceLogic(
                         reason="Major Python release",
-                        relevent_topics=["Python"]
+                        relevant_topics=["Python"]
                     )
                 ),
                 RelevantInfo(
@@ -61,7 +61,7 @@ class TestDisseminate:
                     source="https://postgresql.org",
                     relevance_logic=RelevanceLogic(
                         reason="Database update",
-                        relevent_topics=["Databases"]
+                        relevant_topics=["Databases"]
                     )
                 )
             ]
@@ -309,7 +309,7 @@ class TestTeamProcessorCompatibility:
                     source="https://test.com",
                     relevance_logic=RelevanceLogic(
                         reason="Test",
-                        relevent_topics=["Python"]
+                        relevant_topics=["Python"]
                     )
                 )
             ]
@@ -339,7 +339,7 @@ class TestTeamProcessorCompatibility:
                     source="https://test.com",
                     relevance_logic=RelevanceLogic(
                         reason="Test",
-                        relevent_topics=["Python"]
+                        relevant_topics=["Python"]
                     )
                 )
             ]
