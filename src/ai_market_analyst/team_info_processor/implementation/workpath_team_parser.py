@@ -2,6 +2,7 @@ from typing import List
 from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
+from ai_market_analyst.team_info_processor.implementation.ruby_compatible_loader import RubyCompatibleLoader
 import yaml
 
 
@@ -19,7 +20,7 @@ class WorkpathTeamParser(TeamDataParser):
             List[TeamInfo]: List of parsed team information
         """
         with open(self.yaml_file_path, 'r') as file:
-            data = yaml.safe_load(file)
+            data = yaml.load(file, Loader=RubyCompatibleLoader)
 
         teams = []
 
