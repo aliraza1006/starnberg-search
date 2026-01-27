@@ -152,45 +152,37 @@ class TestWorkpathTeamProcessorIntegration:
         assert len(teams) == 0
     
     @pytest.mark.asyncio
-    async def test_processor_returns_teams_with_all_fields(self, sample_teams_yaml):
-        """Test that processor returns teams with all expected fields intact"""
+    async def test_processor_returns_teams_with_filtered_fields(self, sample_teams_yaml):
+        """Test that processor returns teams with only filtered fields (id, lead_id, name, parents)"""
         parser = WorkpathTeamParser(sample_teams_yaml)
         processor = WorkpathTeamProcessor(parser)
         
         teams = await processor.get_info_about_all_teams()
         
-        # Check first team has all required fields
+        # Check first team has ONLY the filtered fields
         first_team = teams[0]
-        required_fields = [
-            'id', 'name', 'lead_id', 'deleted_at', 'report_enabled',
-            'report_interval_days', 'report_locale', 'archived_at',
-            'parent_id', 'parents', 'nesting_level', 'kpi_enabled',
-            'connect_id', 'business_unit_id', 'description',
-            'description_updated_at', 'embedding', 'external_id'
-        ]
+        required_fields = ['id', 'lead_id', 'name', 'parents']
         
         for field in required_fields:
             assert field in first_team.data, f"Field '{field}' missing from team data"
+        
+        # Verify ONLY these 4 fields are present (no extras)
+        assert len(first_team.data) == 4
     
     @pytest.mark.asyncio
     async def test_processor_returns_correct_data_types(self, sample_teams_yaml):
-        """Test that processor preserves correct data types from YAML"""
+        """Test that processor preserves correct data types for filtered fields"""
         parser = WorkpathTeamParser(sample_teams_yaml)
         processor = WorkpathTeamProcessor(parser)
         
         teams = await processor.get_info_about_all_teams()
         first_team_data = teams[0].data
         
-        # Verify data types
+        # Verify data types for filtered fields only
         assert isinstance(first_team_data['id'], int)
-        assert isinstance(first_team_data['name'], str)
-        assert isinstance(first_team_data['report_enabled'], bool)
         assert isinstance(first_team_data['lead_id'], int)
-        assert isinstance(first_team_data['report_interval_days'], int)
+        assert isinstance(first_team_data['name'], str)
         assert isinstance(first_team_data['parents'], list)
-        assert isinstance(first_team_data['nesting_level'], int)
-        assert isinstance(first_team_data['kpi_enabled'], bool)
-        assert isinstance(first_team_data['business_unit_id'], int)
     
     @pytest.mark.asyncio
     async def test_full_workflow_from_file_to_teams(self, sample_teams_yaml):
@@ -208,12 +200,13 @@ class TestWorkpathTeamProcessorIntegration:
         teams = await processor.get_info_about_all_teams()
         assert len(teams) == 5
         
-        # Step 4: Verify data integrity
+        # Step 4: Verify data integrity (filtered fields only)
         for team in teams:
             assert isinstance(team, TeamInfo)
             assert 'id' in team.data
+            assert 'lead_id' in team.data
             assert 'name' in team.data
-            assert 'report_enabled' in team.data
+            assert 'parents' in team.data
     
     @pytest.mark.asyncio
     async def test_processor_with_actual_teams_data_file(self):
@@ -319,10 +312,11 @@ class TestWorkpathTeamProcessorDataIntegrity:
     
     @pytest.mark.asyncio
     async def test_processor_preserves_special_yaml_values(self, tmp_path):
-        """Test that processor correctly handles special YAML values (null, empty, etc)"""
+        """Test that processor correctly handles special YAML values (null, empty, etc) for filtered fields"""
         yaml_content = """
 teams_1:
   id: 1
+  lead_id: 101
   name: "Team With Nulls"
   description: null
   archived_at: null
@@ -341,9 +335,13 @@ teams_1:
         assert len(teams) == 1
         team_data = teams[0].data
         
-        # Verify null values are preserved as None
-        assert team_data['description'] is None
-        assert team_data['archived_at'] is None
-        assert team_data['parent_id'] is None
-        assert team_data['embedding'] is None
+        # Verify filtered fields are present
+        assert team_data['id'] == 1
+        assert team_data['lead_id'] == 101
+        assert team_data['name'] == "Team With Nulls"
         assert team_data['parents'] == []
+        
+        # Verify non-filtered fields are NOT present
+        assert 'description' not in team_data
+        assert 'archived_at' not in team_data
+        assert 'embedding' not in team_data

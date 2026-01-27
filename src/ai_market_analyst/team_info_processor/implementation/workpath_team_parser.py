@@ -23,6 +23,10 @@ class WorkpathTeamParser(TeamDataParser):
             data = yaml.load(file, Loader=RubyCompatibleLoader)
 
         teams = []
+        
+        # Handle empty YAML files (returns None)
+        if data is None:
+            return teams
 
         for team_key, team_data in data.items():
             if team_data is None:
