@@ -90,7 +90,7 @@ class NewsletterAgent:
 """
         
         # Write to file
-        with open(filename, 'w') as f:
+        with open(filename, 'w', encoding='utf-8') as f:
             f.write(email_text)
 
     async def _prepare_prompt(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:

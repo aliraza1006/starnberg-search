@@ -50,7 +50,7 @@ class AgenticCollector(Collector):
             raise ValueError("AZURE_OPENAI_ENDPOINT is required")
 
         @tool
-        async def tavily_search(query: str, max_results: int = 10) -> str:
+        async def tavily_search(query: str, max_results: int = self._max_results_per_query) -> str:
             """
             Search for news articles about competitors using the Tavily API.
             
@@ -60,7 +60,7 @@ class AgenticCollector(Collector):
             
             Args:
                 query: The search query to execute. Should be specific and target competitor news.
-                max_results: Maximum number of results to return (default: 10)
+                max_results: Maximum number of results to return (default: {self._max_results_per_query})
                 
             Returns:
                 JSON string containing filtered search results with title, url, content, and score.
