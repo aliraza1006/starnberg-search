@@ -85,7 +85,7 @@ class DebugOrchestrator:
         input("\n⏸️  Press Enter to continue to Step 5 (Dissemination)...")
         
         logger.info("\n[STEP 5/5] Disseminating Information...")
-        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out, company_info)
+        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out, team_info_aggregate, company_info)
         logger.info("✓ Information successfully disseminated")
         logger.info(f"  Newsletter: {json.dumps([newsletter.model_dump() for newsletter in newsletter], indent=2)}")
         

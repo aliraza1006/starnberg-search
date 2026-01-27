@@ -1,9 +1,11 @@
+from collections import defaultdict
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
@@ -36,12 +38,21 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         self.team_info_processor = team_info_processor
         self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
 
-    async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut, company_info: Optional[CompanyInfo] = None) -> List[TeamNewsletter]:
+    def _build_topics_by_team(self, team_info_aggregate: TeamInfoAggregate) -> Dict[str, List[str]]:
+        """Invert teams_by_topic to get topics_by_team mapping."""
+        topics_by_team: Dict[str, List[str]] = defaultdict(list)
+        for topic_name, team_ids in team_info_aggregate.teams_by_topic.items():
+            for team_id in team_ids:
+                topics_by_team[team_id].append(topic_name)
+        return dict(topics_by_team)
+
+    async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut, team_info_aggregate: TeamInfoAggregate, company_info: Optional[CompanyInfo] = None) -> List[TeamNewsletter]:
         """
         Disseminate information to all teams via newsletters.
 
         Args:
             info_to_be_sent_out: All collected information to disseminate
+            team_info_aggregate: Aggregate containing topic assignments for teams
             company_info: Optional company strategy information to include in newsletters
 
         Returns:
@@ -49,15 +60,20 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         """
         all_info = info_to_be_sent_out.information
         teams = await self.team_info_processor.get_info_about_all_teams()
+        topics_by_team = self._build_topics_by_team(team_info_aggregate)
 
         results = []
         for team in teams:
-            if team.data.get('topics') is not None: 
-                team_id = team.data.get('team_id', 'unknown')
-                try:
-                    results.extend(await self.newsletter_agent.process_team(team, all_info, company_info))
-                except Exception as e:
-                    error_message = f"Error processing team {team_id}: {e}"
-                    print(error_message)
+            team_id = str(team.data.get('id', 'unknown'))
+            team_topics = topics_by_team.get(team_id)
+            if team_topics is None:
+                continue
+            # Enrich team data with assigned topics
+            team.data['topics'] = team_topics
+            try:
+                results.extend(await self.newsletter_agent.process_team(team, all_info, company_info))
+            except Exception as e:
+                error_message = f"Error processing team {team_id}: {e}"
+                print(error_message)
 
         return results
