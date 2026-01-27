@@ -5,6 +5,7 @@ from typing import Optional, List
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
+from dependency_injector.wiring import Provide, inject
 
 from ai_market_analyst.domain.interfaces.collector import Collector
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
@@ -27,15 +28,16 @@ class AgenticCollector(Collector):
     2. mark_as_relevant - Mark a result as relevant for competitive intelligence
     """
     
+    @inject
     def __init__(
         self,
-        azure_openai_model_id: str = "gpt-4o-mini",
-        max_results_per_query: int = 10,
-        tavily_api_key: str | None = None,
-        days_back: int = 7,
+        azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
+        max_results_per_query: int = Provide["config.collector_max_results_per_query"],
+        days_back: int = Provide["config.collector_number_of_days_back"],
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
+        tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:

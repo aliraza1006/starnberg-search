@@ -101,8 +101,12 @@ if __name__ == "__main__":
 
     dotenv.load_dotenv()
 
-    # Wire the container to this module for @inject to work
-    container.wire(modules=[__name__])
+    # Wire the container to all ai_market_analyst packages
+    # This automatically wires all modules that use @inject decorator
+    container.wire(
+        modules=[__name__],
+        packages=["ai_market_analyst"]
+    )
 
     # Dependencies are automatically injected via the container
     orchestrator = DebugOrchestrator()

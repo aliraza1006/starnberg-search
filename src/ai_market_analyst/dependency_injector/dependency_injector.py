@@ -23,8 +23,9 @@ class Container(containers.DeclarativeContainer):
     config.team_info_aggregate_file_path.from_env("TEAM_INFO_AGGREGATE_FILE_PATH", default="./data/team_info_aggregate.pkl")
     config.knowledge_base_file_path.from_env("KNOWLEDGE_BASE_FILE_PATH", default="./data/knowledge_base.json")
     config.azure_openai_model_id.from_env("AZURE_OPENAI_MODEL_ID", default="gpt-5.1")
-    config.max_results_per_query.from_env("MAX_RESULTS_PER_QUERY", as_=int, default=3)
-
+    config.collector_max_results_per_query.from_env("COLLECTOR_MAX_RESULTS_PER_QUERY", as_=int, default=3)
+    config.collector_number_of_days_back.from_env("COLLECTOR_NUMBER_OF_DAYS_BACK", as_=int, default=7)
+    
     # --- Team Info Processor ---
     workpath_team_parser = providers.Singleton(
         "ai_market_analyst.team_info_processor.workpath_team_parser.WorkpathTeamParser",
@@ -50,30 +51,25 @@ class Container(containers.DeclarativeContainer):
 
     # --- Collector ---
     search_client = providers.Singleton(
-        "ai_market_analyst.collector.implementation.tavily_search_client.TavilySearchClient",
+        "ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client.TavilySearchClient",
     )
 
     query_generator = providers.Singleton(
-        "ai_market_analyst.collector.implementation.query_generator.QueryGenerator",
+        "ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.query_generator.QueryGenerator",
         azure_openai_model_id=config.azure_openai_model_id,
     )
 
     source_filter = providers.Singleton(
-        "ai_market_analyst.collector.implementation.source_filter.SourceFilter",
+        "ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.source_filter.SourceFilter",
     )
 
     relevance_evaluator = providers.Singleton(
-        "ai_market_analyst.collector.implementation.relevance_evaluator.RelevanceEvaluator",
+        "ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.relevance_evaluator.RelevanceEvaluator",
         azure_openai_model_id=config.azure_openai_model_id,
     )
 
     collector = providers.Singleton(
-        "ai_market_analyst.collector.implementation.collector_impl.CollectorImpl",
-        search_client=search_client,
-        query_generator=query_generator,
-        source_filter=source_filter,
-        relevance_evaluator=relevance_evaluator,
-        max_results_per_query=config.max_results_per_query,
+        "ai_market_analyst.collector.implementation.agentic_tavily_implementation.agentic_collector.AgenticCollector",
     )
 
     # --- Knowledge Base ---
