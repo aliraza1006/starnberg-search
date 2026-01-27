@@ -136,8 +136,7 @@ RELEVANCE CRITERIA - Only mark as relevant if the article contains:
 - Leadership changes or organizational restructuring
 - Strategic announcements or market positioning
 
-Be thorough but selective. Quality over quantity.
-Max results per search: {self._max_results_per_query}"""
+Be thorough but selective. Quality over quantity."""
 
     def _build_user_prompt(
         self,
