@@ -14,8 +14,6 @@ from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTe
 from ai_market_analyst.info_aggregator.implementation.topic_assignment_tracker import TopicAssignmentTracker
 
 class TopicBasedInfoAggregator(InfoAggregator):
-    DEFAULT_MAX_BATCH_SIZE = 50
-    DEFAULT_MAX_CONTEXT_TOKENS = 100000
     CHARS_PER_TOKEN_ESTIMATE = 4
     
     @inject
@@ -24,8 +22,8 @@ class TopicBasedInfoAggregator(InfoAggregator):
         team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
         repository: TeamInfoAggregateRepository = Provide["team_info_aggregate_repository"],
         azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
-        max_batch_size: int = DEFAULT_MAX_BATCH_SIZE,
-        max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
+        max_batch_size: int = Provide["config.topic_aggregator_max_batch_size"],
+        max_context_tokens: int = Provide["config.topic_aggregator_max_context_tokens"],
         agent_factory: Optional[Callable[[str, list], Agent]] = None
     ):
         self.team_info_processor = team_info_processor

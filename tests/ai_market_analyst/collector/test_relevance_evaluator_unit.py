@@ -63,7 +63,7 @@ async def test_relevance_evaluator_marks_relevant():
     assert relevant_info.tagline == "Competitor X launches new pricing model"
     assert relevant_info.source == "https://example.com/news"
     assert "competitive threat" in relevant_info.relevance_logic.reason
-    assert len(relevant_info.relevance_logic.relevent_topics) == 2
+    assert len(relevant_info.relevance_logic.relevant_topics) == 2
 
 
 @pytest.mark.asyncio

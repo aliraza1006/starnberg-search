@@ -12,6 +12,24 @@ class WorkpathTeamProcessor(TeamInfoProcessor):
     def __init__(self, parser: TeamDataParser = Provide["workpath_team_parser"]):
         self.parser = parser
 
+    def _filter_teams(self, teams: List[TeamInfo]) -> List[TeamInfo]:
+        """Filter out teams with empty lead_id"""
+        filtered_teams = []
+        for team in teams:
+            if team.data.get("lead_id", None) is None:
+                continue
+            if team.data.get("archived_at", None) is not None:
+                continue
+                
+            team.data = {
+                "id": team.data["id"],
+                "lead_id": team.data["lead_id"],
+                "name": team.data["name"],
+                "parents": team.data["parents"],
+            }
+            filtered_teams.append(team)
+        return filtered_teams
+
     async def get_info_about_all_teams(self) -> List[TeamInfo]:
         """Get all teams from the data source
         
@@ -19,4 +37,7 @@ class WorkpathTeamProcessor(TeamInfoProcessor):
             List[TeamInfo]: List of all team information
         """
         all_teams = self.parser.parse()
-        return all_teams
+        
+        filtered_teams = self._filter_teams(all_teams)
+        
+        return filtered_teams

@@ -32,13 +32,8 @@ class WorkpathTeamParser(TeamDataParser):
             if team_data is None:
                 continue
 
-            filtered_team_data = {
-                "id": team_data["id"],
-                "lead_id": team_data["lead_id"],
-                "name": team_data["name"],
-                "parents": team_data["parents"],
-            }
+            
 
-            teams.append(TeamInfo(data=filtered_team_data))
+            teams.append(TeamInfo(data=team_data))
 
         return teams

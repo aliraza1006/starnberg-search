@@ -22,10 +22,12 @@ class Container(containers.DeclarativeContainer):
     config.team_info_file_path.from_env("TEAM_INFO_FILE_PATH", default="./data/teams.yml")
     config.team_info_aggregate_file_path.from_env("TEAM_INFO_AGGREGATE_FILE_PATH", default="./data/team_info_aggregate.pkl")
     config.knowledge_base_file_path.from_env("KNOWLEDGE_BASE_FILE_PATH", default="./data/knowledge_base.json")
-    config.azure_openai_model_id.from_env("AZURE_OPENAI_MODEL_ID", default="gpt-5.1")
+    config.azure_openai_model_id.from_env("AZURE_OPENAI_DEPLOYMENT_NAME", default="gpt-5.1")
     config.collector_max_results_per_query.from_env("COLLECTOR_MAX_RESULTS_PER_QUERY", as_=int, default=3)
     config.collector_number_of_days_back.from_env("COLLECTOR_NUMBER_OF_DAYS_BACK", as_=int, default=7)
-    
+    config.topic_aggregator_max_batch_size.from_env("TOPIC_AGGREGATOR_MAX_BATCH_SIZE", as_=int, default=30)
+    config.topic_aggregator_max_context_tokens.from_env("TOPIC_AGGREGATOR_MAX_CONTEXT_TOKENS", as_=int, default=100000)
+
     # --- Team Info Processor ---
     workpath_team_parser = providers.Singleton(
         "ai_market_analyst.team_info_processor.implementation.workpath_team_parser.WorkpathTeamParser",
