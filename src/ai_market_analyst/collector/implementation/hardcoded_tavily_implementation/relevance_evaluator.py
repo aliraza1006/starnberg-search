@@ -103,7 +103,7 @@ Rules:
         ]
 
         if company_info:
-            parts.append(f"\nCompany Strategy Context: {company_info.strategy}")
+            parts.append(f"\nCompany Information:\n{company_info.to_prompt()}")
 
         if expert_input:
             parts.append(f"\nExpert Guidelines: {expert_input.guidelines}")

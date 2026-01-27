@@ -1,0 +1,78 @@
+[
+  {
+    "id": "03e2880c4fa07166",
+    "relevant_info": {
+      "tagline": "Yield Energy launches agriculture-focused DERMS platform, rebrands from Polaris Energy Services",
+      "source": "https://www.global-agriculture.com/global-agriculture/yield-energy-launches-a-first-of-its-kind-agriculture-focused-derms-solution-to-transform-on-farm-operations-into-grid-resources/",
+      "relevance_logic": {
+        "reason": "Yield Energy has launched Yield Edge DERMS, a first-of-its-kind agriculture-centric DERMS that turns on-farm loads into grid resources, backed by $3M in CEC funding and 200 MW of agricultural load under management. This represents a new vertical-specific DERMS competitor with validated utility-grade performance, strong AgTech partnerships, and proven revenue outcomes for growers, signaling both a competitive threat in DERMS/flexibility markets and a partnership/white-label opportunity in agricultural demand response and VPP offerings.",
+        "relevant_topics": [
+          "Renewables, DERMS & Flexibility Markets",
+          "Grid Analytics & Forecasting",
+          "Energy Management & Market Operations",
+          "Smart Metering & Grid Edge"
+        ]
+      }
+    },
+    "status": "disseminated",
+    "created_at": "2026-01-27T15:24:53.138211",
+    "disseminated_at": "2026-01-27T15:24:53.142867"
+  },
+  {
+    "id": "31ed24735159cdc0",
+    "relevant_info": {
+      "tagline": "Yield Energy secures CEC funding and expands Ag-focused DERMS into full on-farm VPP platform",
+      "source": "https://www.renewableenergymagazine.com/panorama/yield-energy-launches-firstofitskind-agriculturefocused-derms-to-20260120",
+      "relevance_logic": {
+        "reason": "Companion coverage of Yield Energy\u2019s Yield Edge DERMS highlights nearly $3M in California Energy Commission funding and a roadmap from irrigation load control to full DER orchestration, including cold storage, EV charging, solar, batteries and on-site generation. The combination of public funding, proven KPIs (100% DR performance, $20k+ per grower) and ecosystem integrations positions Yield as a credible niche VPP/DERMS competitor and a model for sector-specific flexibility platforms.",
+        "relevant_topics": [
+          "Renewables, DERMS & Flexibility Markets",
+          "Grid Analytics & Forecasting",
+          "Energy Management & Market Operations",
+          "Smart Metering & Grid Edge"
+        ]
+      }
+    },
+    "status": "disseminated",
+    "created_at": "2026-01-27T15:24:53.138211",
+    "disseminated_at": "2026-01-27T15:24:53.142867"
+  },
+  {
+    "id": "1ad73d220b1760d4",
+    "relevant_info": {
+      "tagline": "Cloover raises over $1.2 billion to build AI-powered operating system for distributed energy",
+      "source": "https://thenextweb.com/news/berlins-cloover-secures-over-1-2-billion-to-build-the-shopify-of-energy",
+      "relevance_logic": {
+        "reason": "Cloover\u2019s massive $1.2B capital raise to scale an AI-powered operating system for decentralised energy and financing creates a well-funded European platform player that integrates workflow, financing, optimisation and risk analytics across the distributed energy value chain. The size of the raise and the ambition to become the \u201cShopify of energy\u201d make Cloover a significant competitive threat and potential partner in prosumer, installer and DER financing ecosystems, with implications for go-to-market, bundling of EMS/DERMS with financial services and customer experience design.",
+        "relevant_topics": [
+          "Renewables, DERMS & Flexibility Markets",
+          "Energy Management & Market Operations",
+          "Customer & Operator Experience",
+          "Smart Metering & Grid Edge"
+        ]
+      }
+    },
+    "status": "disseminated",
+    "created_at": "2026-01-27T15:24:53.138211",
+    "disseminated_at": "2026-01-27T15:24:53.142867"
+  },
+  {
+    "id": "6648d02df5140db1",
+    "relevant_info": {
+      "tagline": "FPL and TESCO showcase unified AMI meter management platform for security and compliance",
+      "source": "https://www.powermag.com/webinars/from-fragmented-to-future-ready-fpls-journey-to-smarter-meter-management/",
+      "relevance_logic": {
+        "reason": "Florida Power & Light\u2019s case study with TESCO\u2019s Meter Manager platform illustrates how a major utility is consolidating fragmented AMI systems into a single, secure meter management environment focused on data accuracy, compliance visibility and cybersecurity readiness. This highlights both a competitive reference architecture and a vendor (TESCO) positioning strongly around unified AMI lifecycle management, potentially influencing utility expectations for grid-edge platforms and integration with OMS/MDMS/CIS stacks.",
+        "relevant_topics": [
+          "Smart Metering & Grid Edge",
+          "Customer & Operator Experience",
+          "Grid Cybersecurity & NERC CIP",
+          "Energy Management & Market Operations"
+        ]
+      }
+    },
+    "status": "disseminated",
+    "created_at": "2026-01-27T15:24:53.138211",
+    "disseminated_at": "2026-01-27T15:24:53.142867"
+  }
+]

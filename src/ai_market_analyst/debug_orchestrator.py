@@ -85,7 +85,7 @@ class DebugOrchestrator:
         input("\n⏸️  Press Enter to continue to Step 5 (Dissemination)...")
         
         logger.info("\n[STEP 5/5] Disseminating Information...")
-        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out)
+        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out, company_info)
         logger.info("✓ Information successfully disseminated")
         logger.info(f"  Newsletter: {json.dumps([newsletter.model_dump() for newsletter in newsletter], indent=2)}")
         
@@ -110,4 +110,10 @@ if __name__ == "__main__":
 
     # Dependencies are automatically injected via the container
     orchestrator = DebugOrchestrator()
-    asyncio.run(orchestrator.run())
+    
+    # Create company info with default value
+    company_info = CompanyInfo(
+        name="Siemens Energy Grid Technology",
+        strategy="Leading the energy transition through innovative solutions in power generation, transmission, and distribution"
+    )
+    asyncio.run(orchestrator.run(company_info=company_info))

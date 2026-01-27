@@ -3,6 +3,7 @@ from typing import List, Optional
 from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
+from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
@@ -35,12 +36,13 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         self.team_info_processor = team_info_processor
         self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
 
-    async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut) -> List[TeamNewsletter]:
+    async def disseminate(self, info_to_be_sent_out: InfoToBeSentOut, company_info: Optional[CompanyInfo] = None) -> List[TeamNewsletter]:
         """
         Disseminate information to all teams via newsletters.
 
         Args:
             info_to_be_sent_out: All collected information to disseminate
+            company_info: Optional company strategy information to include in newsletters
 
         Returns:
             List of TeamNewsletter objects with the generated content
@@ -50,11 +52,12 @@ class NewsletterDisseminationEngine(DisseminationEngine):
 
         results = []
         for team in teams:
-            team_id = team.data.get('team_id', 'unknown')
-            try:
-                results.extend(await self.newsletter_agent.process_team(team, all_info))
-            except Exception as e:
-                error_message = f"Error processing team {team_id}: {e}"
-                print(error_message)
+            if team.data.get('topics') is not None: 
+                team_id = team.data.get('team_id', 'unknown')
+                try:
+                    results.extend(await self.newsletter_agent.process_team(team, all_info, company_info))
+                except Exception as e:
+                    error_message = f"Error processing team {team_id}: {e}"
+                    print(error_message)
 
         return results

@@ -151,7 +151,7 @@ Be thorough but selective. Quality over quantity."""
             parts.append(f"- {topic.name} ({team_count} teams subscribed)")
         
         if company_info:
-            parts.append(f"\n## Company Strategy Context:\n{company_info.strategy}")
+            parts.append(f"\n## Company Information:\n{company_info.to_prompt()}")
         
         if expert_input:
             parts.append(f"\n## Expert Guidelines:\n{expert_input.guidelines}")

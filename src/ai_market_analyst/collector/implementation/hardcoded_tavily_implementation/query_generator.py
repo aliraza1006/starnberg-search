@@ -87,7 +87,7 @@ Example output:
         parts = [f"Topic: {topic.name}"]
 
         if company_info:
-            parts.append(f"Company Strategy Context: {company_info.strategy}")
+            parts.append(f"Company Information:\n{company_info.to_prompt()}")
 
         if expert_input:
             parts.append(f"Expert Guidelines: {expert_input.guidelines}")
