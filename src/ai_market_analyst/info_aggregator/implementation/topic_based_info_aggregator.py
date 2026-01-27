@@ -23,7 +23,7 @@ class TopicBasedInfoAggregator(InfoAggregator):
         self,
         team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
         repository: TeamInfoAggregateRepository = Provide["team_info_aggregate_repository"],
-        azure_openai_model_id: str = "gpt-4o-mini",
+        azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         max_batch_size: int = DEFAULT_MAX_BATCH_SIZE,
         max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
         agent_factory: Optional[Callable[[str, list], Agent]] = None

@@ -22,7 +22,7 @@ class Container(containers.DeclarativeContainer):
     config.team_info_file_path.from_env("TEAM_INFO_FILE_PATH", default="./data/teams.yml")
     config.team_info_aggregate_file_path.from_env("TEAM_INFO_AGGREGATE_FILE_PATH", default="./data/team_info_aggregate.pkl")
     config.knowledge_base_file_path.from_env("KNOWLEDGE_BASE_FILE_PATH", default="./data/knowledge_base.json")
-    config.azure_openai_model_id.from_env("AZURE_OPENAI_MODEL_ID", default="gpt-4o-mini")
+    config.azure_openai_model_id.from_env("AZURE_OPENAI_MODEL_ID", default="gpt-5.1")
     config.max_results_per_query.from_env("MAX_RESULTS_PER_QUERY", as_=int, default=3)
 
     # --- Team Info Processor ---
@@ -46,7 +46,6 @@ class Container(containers.DeclarativeContainer):
         "ai_market_analyst.info_aggregator.implementation.topic_based_info_aggregator.TopicBasedInfoAggregator",
         team_info_processor=team_info_processor,
         repository=team_info_aggregate_repository,
-        azure_openai_model_id=config.azure_openai_model_id,
     )
 
     # --- Collector ---
