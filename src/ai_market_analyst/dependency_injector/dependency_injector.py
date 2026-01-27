@@ -90,10 +90,15 @@ class Container(containers.DeclarativeContainer):
         deduplicator=deduplicator,
     )
 
+    # --- Company Info (defaults to None - will be overridden by workpath API/debug orchestrator) ---
+    company_info = providers.Object(None)
+
     # --- Dissemination Engine ---
     dissemination_engine = providers.Singleton(
         "ai_market_analyst.dissemination_engine.dissemination_engine.NewsletterDisseminationEngine",
         team_info_processor=team_info_processor,
+        info_aggregator=info_aggregator,
+        company_info=company_info,
     )
 
 

@@ -32,8 +32,6 @@ class WorkpathTeamParser(TeamDataParser):
             if team_data is None:
                 continue
 
-            
-
             teams.append(TeamInfo(data=team_data))
 
         return teams

@@ -85,7 +85,7 @@ class DebugOrchestrator:
         input("\n⏸️  Press Enter to continue to Step 5 (Dissemination)...")
         
         logger.info("\n[STEP 5/5] Disseminating Information...")
-        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out, team_info_aggregate, company_info)
+        newsletter = await self.dissemination_engine.disseminate(info_to_be_sent_out)
         logger.info("✓ Information successfully disseminated")
         logger.info(f"  Newsletter: {json.dumps([newsletter.model_dump() for newsletter in newsletter], indent=2)}")
         
@@ -101,6 +101,15 @@ if __name__ == "__main__":
 
     dotenv.load_dotenv()
 
+    # Create company info with default value
+    company_info = CompanyInfo(
+        name="Siemens Energy Grid Technology",
+        strategy="Leading the energy transition through innovative solutions in power generation, transmission, and distribution"
+    )
+
+    # Override container's company_info before wiring
+    container.company_info.override(company_info)
+
     # Wire the container to all ai_market_analyst packages
     # This automatically wires all modules that use @inject decorator
     container.wire(
@@ -110,10 +119,4 @@ if __name__ == "__main__":
 
     # Dependencies are automatically injected via the container
     orchestrator = DebugOrchestrator()
-    
-    # Create company info with default value
-    company_info = CompanyInfo(
-        name="Siemens Energy Grid Technology",
-        strategy="Leading the energy transition through innovative solutions in power generation, transmission, and distribution"
-    )
     asyncio.run(orchestrator.run(company_info=company_info))
