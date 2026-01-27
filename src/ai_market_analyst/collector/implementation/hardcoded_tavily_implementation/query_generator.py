@@ -1,6 +1,7 @@
 import json
 import os
 from typing import List, Optional, Callable
+from dependency_injector.wiring import inject, Provide
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
@@ -11,10 +12,11 @@ from ai_market_analyst.domain.data.expert_input import ExpertInput
 
 
 class QueryGenerator:
+    @inject
     def __init__(
         self, 
         queries_per_topic: int = 3,
-        azure_openai_model_id: str = "gpt-4o-mini",
+        azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         agent_factory: Optional[Callable[[Optional[str]], Agent]] = None
     ):
         self._queries_per_topic = queries_per_topic

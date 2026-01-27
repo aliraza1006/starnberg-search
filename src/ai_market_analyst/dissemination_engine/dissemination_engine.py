@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List, Optional
+from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
@@ -22,7 +23,8 @@ class NewsletterDisseminationEngine(DisseminationEngine):
        - Agent creates and saves email using _write_email tool when relevant
     """
 
-    def __init__(self, team_info_processor: TeamInfoProcessor, emails_dir: Optional[Path] = None):
+    @inject
+    def __init__(self, team_info_processor: TeamInfoProcessor = Provide["team_info_processor"], emails_dir: Optional[Path] = None):
         """
         Initialize the newsletter dissemination engine.
 

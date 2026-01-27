@@ -21,6 +21,7 @@ dependencies = [
     "aiofiles~=25.1.0",
     "PyYAML~=6.0.3",
     "tavily-python~=0.7.19",
+    "dependency-injector~=4.48.0",
 ]
 
 # Users can install these specifically using: pip install ".[dev]"

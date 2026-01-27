@@ -1,4 +1,5 @@
 from typing import List
+from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.data.team_info import TeamInfo
 import yaml
 
@@ -6,7 +7,8 @@ import yaml
 class WorkpathTeamParser:
     """Reads YAMLS files with team data"""
 
-    def __init__(self, yaml_file_path: str):
+    @inject
+    def __init__(self, yaml_file_path: str = Provide["config.team_info_file_path"]):
         self.yaml_file_path = yaml_file_path
 
 

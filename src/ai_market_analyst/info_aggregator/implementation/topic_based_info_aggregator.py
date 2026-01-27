@@ -1,10 +1,9 @@
 from agno.agent import Agent, RunOutput
 from agno.models.azure.openai_chat import AzureOpenAI
-from agno.tools import tool
-from typing import List, Dict, Callable, Optional, Annotated
+from typing import List, Dict, Callable, Optional
 import json
 import logging
-
+from dependency_injector.wiring import inject, Provide
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
@@ -12,69 +11,19 @@ from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
-
-class TopicAssignmentTracker:
-    def __init__(self, team_id_to_team: Dict[str, TeamInfo]):
-        self.team_id_to_team = team_id_to_team
-        self.processed_team_ids: set = set()
-        self.new_topics: List[str] = []
-        self.assignments: Dict[str, List[str]] = {}  # team_id -> list of topic names
-    
-    def save_topic_assignments(
-        self,
-        assignments: Dict[str, List[str]],
-        new_topics: List[str] = None
-    ) -> str:
-        """
-        Save topic assignments for multiple teams at once.
-        
-        Args:
-            assignments: Dict mapping team_id to list of topic names
-            new_topics: Optional list of new topic names being created
-        
-        Returns:
-            Confirmation message
-        """
-        logging.info(f"Tracker: Available team IDs: {list(self.team_id_to_team.keys())}")
-        logging.info(f"Tracker: Received assignment IDs: {list(assignments.keys())}")
-        
-        invalid_ids = []
-        for team_id in assignments.keys():
-            if team_id not in self.team_id_to_team:
-                invalid_ids.append(team_id)
-        
-        if invalid_ids:
-            return f"Error: Invalid team IDs: {invalid_ids}"
-        
-        if new_topics:
-            for topic in new_topics:
-                if topic not in self.new_topics:
-                    self.new_topics.append(topic)
-        
-        for team_id, topic_names in assignments.items():
-            self.assignments[team_id] = topic_names
-            self.processed_team_ids.add(team_id)
-        
-        logging.info(f"Tracker: Processed team IDs so far: {self.processed_team_ids}")
-        return f"Saved assignments for {len(assignments)} teams"
-    
-    def get_skipped_team_ids(self) -> List[str]:
-        all_team_ids = set(self.team_id_to_team.keys())
-        skipped = list(all_team_ids - self.processed_team_ids)
-        logging.info(f"Tracker: Skipped team IDs: {skipped} (all={list(all_team_ids)}, processed={list(self.processed_team_ids)})")
-        return skipped
-
+from ai_market_analyst.info_aggregator.implementation.topic_assignment_tracker import TopicAssignmentTracker
 
 class TopicBasedInfoAggregator(InfoAggregator):
     DEFAULT_MAX_BATCH_SIZE = 50
     DEFAULT_MAX_CONTEXT_TOKENS = 100000
     CHARS_PER_TOKEN_ESTIMATE = 4
     
+    @inject
     def __init__(
         self,
-        team_info_processor: TeamInfoProcessor,
-        repository: TeamInfoAggregateRepository,
-        azure_openai_model_id: str = "gpt-4o-mini",
+        team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
+        repository: TeamInfoAggregateRepository = Provide["team_info_aggregate_repository"],
+        azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         max_batch_size: int = DEFAULT_MAX_BATCH_SIZE,
         max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
         agent_factory: Optional[Callable[[str, list], Agent]] = None
@@ -186,7 +135,12 @@ Existing topics: {topics_str if topics_str else "None"}
 
 Teams to analyze:
 
-For each team, determine the most relevant topic(s) that would help track competitors and market trends."""
+For each team, determine the most relevant topic(s) that would help track competitors and market trends.
+Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
+- Reuse existing topics whenever possible.
+- Keep the total number of topics strictly less than the number of teams being analyzed.
+- Only create a new topic if no existing topic can reasonably cover the team's news needs.
+- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed."""
         return len(base_prompt) // self.CHARS_PER_TOKEN_ESTIMATE
     
     def _estimate_team_tokens(self, team: TeamInfo) -> int:
@@ -254,6 +208,11 @@ If the team wouldn't be interested in competitor intelligence, return an empty l
 You can either:
 1. Use existing topics if they match
 2. Create new topics if needed (pass them in the new_topics parameter)
+Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
+- Reuse existing topics whenever possible.
+- Keep the total number of topics strictly less than the number of teams in this batch.
+- Only create a new topic if no existing topic can reasonably cover the team's news needs.
+- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed.
 
 CRITICAL: You MUST call save_topic_assignments exactly once with ALL teams in a single call.
 The function requires a single dictionary parameter called 'assignments' where:
