@@ -48,9 +48,7 @@ async def run_in_process(
     
     logger.info(f"\n[STEP 3/5] Collecting Market Information...")
     collected_information = await collector.collect(
-        team_info_aggregate=team_info_aggregate,
-        expert_input=None,
-        company_info=None
+        team_info_aggregate=team_info_aggregate
     )
     logger.info(f"✓ Information collected: {len(collected_information.information)} items")
     

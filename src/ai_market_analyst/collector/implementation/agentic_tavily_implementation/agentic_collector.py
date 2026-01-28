@@ -34,11 +34,15 @@ class AgenticCollector(Collector):
         azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         max_results_per_query: int = Provide["config.collector_max_results_per_query"],
         days_back: int = Provide["config.collector_number_of_days_back"],
+        expert_input: Optional[ExpertInput] = Provide["expert_input"],
+        company_info: Optional[CompanyInfo] = Provide["company_info"]
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
         tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
+        self._expert_input = expert_input
+        self._company_info = company_info
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
@@ -164,15 +168,13 @@ Be thorough but selective. Quality over quantity."""
     async def collect(
         self,
         team_info_aggregate: TeamInfoAggregate,
-        expert_input: Optional[ExpertInput] = None,
-        company_info: Optional[CompanyInfo] = None,
     ) -> CollectedInformation:
         self._tavily_search_tool.clear_seen_urls()
         
         tracker = RelevantResultTracker()
         
         system_prompt = self._build_system_prompt()
-        user_prompt = self._build_user_prompt(team_info_aggregate, expert_input, company_info)
+        user_prompt = self._build_user_prompt(team_info_aggregate, self._expert_input, self._company_info)
         
         agent = self._create_agent(system_prompt, tracker)
         await agent.arun(input=user_prompt)

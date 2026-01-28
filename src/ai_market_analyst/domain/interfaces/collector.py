@@ -10,7 +10,5 @@ class Collector(ABC):
     async def collect(
         self, 
         team_info_aggregate: TeamInfoAggregate,
-        expert_input: Optional[ExpertInput],
-        company_info: Optional[CompanyInfo]
         ) -> CollectedInformation:
         pass

@@ -4,9 +4,12 @@ from typing import Dict, Optional
 import dotenv
 from dependency_injector import containers, providers
 
+from ai_market_analyst.domain.data.expert_input import ExpertInput
+
 # Load .env before container initialization
 dotenv.load_dotenv()
 
+from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.collector import Collector
@@ -31,6 +34,10 @@ class TenantContainer(containers.DeclarativeContainer):
     """
     config = providers.Configuration()
     tenant_config = providers.Dependency(instance_of=TenantConfig)
+    # --- Company Info (defaults to None - will be overridden by workpath API/debug orchestrator) ---
+    company_info = providers.Object(None)
+    # --- Expert Input (defaults to None - will be overridden by workpath API/debug orchestrator) ---
+    expert_input = providers.Object(None)
 
     # --- Shared Configuration (from env) ---
     config.azure_openai_model_id.from_env("AZURE_OPENAI_DEPLOYMENT_NAME", default="gpt-5.1")
@@ -101,9 +108,6 @@ class TenantContainer(containers.DeclarativeContainer):
         deduplicator=deduplicator,
     )
 
-    # --- Company Info (defaults to None - will be overridden by workpath API/debug orchestrator) ---
-    company_info = providers.Object(None)
-
     # --- Dissemination Engine ---
     dissemination_engine = providers.Singleton(
         "ai_market_analyst.dissemination_engine.dissemination_engine.NewsletterDisseminationEngine",
@@ -131,6 +135,10 @@ def get_tenant_container(tenant_id: str) -> TenantContainer:
         raise ValueError(f"Unknown tenant: {tenant_id}. Available: {registry.get_tenant_ids()}")
     
     tenant_config.ensure_directories_exist()
-    container = TenantContainer(tenant_config=tenant_config, company_info="")
+    container = TenantContainer(
+        tenant_config=tenant_config,
+        company_info=CompanyInfo(name=tenant_id, strategy=""),
+        expert_input=ExpertInput(guidelines=""),
+    )
     
     return container

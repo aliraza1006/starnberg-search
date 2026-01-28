@@ -23,18 +23,20 @@ class CollectorImpl(Collector):
         source_filter: SourceFilter = Provide["source_filter"],
         relevance_evaluator: RelevanceEvaluator = Provide["relevance_evaluator"],
         max_results_per_query: int = Provide["config.max_results_per_query"],
+        expert_input: Optional[ExpertInput] = Provide["expert_input"],
+        company_info: Optional[CompanyInfo] = Provide["company_info"]
     ):
         self._search_client = search_client
         self._query_generator = query_generator
         self._source_filter = source_filter
         self._relevance_evaluator = relevance_evaluator
         self._max_results_per_query = max_results_per_query
+        self._expert_input = expert_input
+        self._company_info = company_info
 
     async def collect(
         self,
         team_info_aggregate: TeamInfoAggregate,
-        expert_input: Optional[ExpertInput] = None,
-        company_info: Optional[CompanyInfo] = None,
     ) -> CollectedInformation:
         all_relevant_info: list[RelevantInfo] = []
         seen_urls: Set[str] = set()
@@ -42,8 +44,8 @@ class CollectorImpl(Collector):
         for topic in team_info_aggregate.topics:
             queries = await self._query_generator.generate_queries(
                 topic=topic,
-                company_info=company_info,
-                expert_input=expert_input,
+                company_info=self._company_info,
+                expert_input=self._expert_input,
             )
 
             for query in queries:
@@ -62,8 +64,8 @@ class CollectorImpl(Collector):
                     relevant_info = await self._relevance_evaluator.evaluate(
                         result=result,
                         topic=topic,
-                        company_info=company_info,
-                        expert_input=expert_input,
+                        company_info=self._company_info,
+                        expert_input=self._expert_input,
                     )
 
                     if relevant_info:
