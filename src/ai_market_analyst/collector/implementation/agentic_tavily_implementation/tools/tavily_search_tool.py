@@ -2,8 +2,8 @@ import os
 from typing import List, Set
 from urllib.parse import urlparse
 
-from tavily import AsyncTavilyClient
 from pydantic import BaseModel, Field
+from tavily import AsyncTavilyClient
 
 
 class TavilySearchResult(BaseModel):

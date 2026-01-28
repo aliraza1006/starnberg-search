@@ -3,10 +3,12 @@ Pytest tests for TeamDataParser domain interface
 
 Tests the abstract interface for team data parsing.
 """
-import pytest
 from abc import ABC
-from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
+
+import pytest
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
+from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
 
 
 class TestTeamDataParserInterface:

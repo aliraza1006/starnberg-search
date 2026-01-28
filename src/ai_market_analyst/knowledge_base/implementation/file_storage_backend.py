@@ -1,8 +1,8 @@
 import json
-import os
 from pathlib import Path
 from typing import List
-from dependency_injector.wiring import inject, Provide
+
+from dependency_injector.wiring import Provide, inject
 
 from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
 from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem

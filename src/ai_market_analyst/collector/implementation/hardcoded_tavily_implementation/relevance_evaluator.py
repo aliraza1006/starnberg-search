@@ -1,16 +1,16 @@
 import json
 import os
-from typing import Optional, List, Callable
-from dependency_injector.wiring import inject, Provide
+from typing import Callable, Optional
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
+from dependency_injector.wiring import Provide, inject
 
-from ai_market_analyst.domain.data.topic import Topic
+from ai_market_analyst.collector.domain.search_client import SearchResult
+from ai_market_analyst.domain.data.collected_information import RelevanceLogic, RelevantInfo
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.expert_input import ExpertInput
-from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
-from ai_market_analyst.collector.domain.search_client import SearchResult
+from ai_market_analyst.domain.data.topic import Topic
 
 
 class RelevanceEvaluator:
@@ -96,7 +96,7 @@ Rules:
     ) -> str:
         parts = [
             f"Strategic Topic: {topic.name}",
-            f"\nNews Article:",
+            "\nNews Article:",
             f"Title: {result.title}",
             f"Content: {result.content}",
             f"Source: {result.url}",

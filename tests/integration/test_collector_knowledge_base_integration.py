@@ -10,27 +10,27 @@ Run with: pytest tests/integration/test_collector_knowledge_base_integration.py 
 Skip with: pytest -m "not agent"
 """
 
-import pytest
 import os
 import tempfile
 
-from ai_market_analyst.domain.data.topic import Topic
-from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
-from ai_market_analyst.domain.data.company_info import CompanyInfo
+import pytest
 
 from ai_market_analyst.collector import (
-    TavilySearchClient,
-    SourceFilter,
+    CollectorImpl,
     QueryGenerator,
     RelevanceEvaluator,
-    CollectorImpl,
+    SourceFilter,
+    TavilySearchClient,
+)
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.data.topic import Topic
+from ai_market_analyst.knowledge_base import (
+    Deduplicator,
+    FileStorageBackend,
+    KnowledgeBaseImpl,
 )
 
-from ai_market_analyst.knowledge_base import (
-    KnowledgeBaseImpl,
-    FileStorageBackend,
-    Deduplicator,
-)
 
 def has_tavily_credentials():
     return bool(os.getenv("TAVILY_API_KEY"))

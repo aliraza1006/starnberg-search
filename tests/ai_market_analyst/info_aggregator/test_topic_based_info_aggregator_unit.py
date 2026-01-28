@@ -1,12 +1,12 @@
-import pytest
-from typing import List, Dict
-from unittest.mock import MagicMock
+from typing import Dict, List
 
-from ai_market_analyst.info_aggregator.implementation.topic_based_info_aggregator import TopicBasedInfoAggregator
+import pytest
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
+from ai_market_analyst.info_aggregator.implementation.topic_based_info_aggregator import TopicBasedInfoAggregator
 
 
 class MockTeamInfoProcessor:

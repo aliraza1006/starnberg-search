@@ -1,10 +1,11 @@
 import pickle
-import aiofiles
 from pathlib import Path
-from dependency_injector.wiring import inject, Provide
 
-from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
+import aiofiles
+from dependency_injector.wiring import Provide, inject
+
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
+from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 
 
 class PickleTeamInfoAggregateRepository(TeamInfoAggregateRepository):

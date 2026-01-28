@@ -11,15 +11,14 @@ import tempfile
 
 from ai_market_analyst.domain.data.collected_information import (
     CollectedInformation,
-    RelevantInfo,
     RelevanceLogic,
+    RelevantInfo,
 )
-
 from ai_market_analyst.knowledge_base import (
-    KnowledgeBaseImpl,
-    FileStorageBackend,
     Deduplicator,
+    FileStorageBackend,
     ItemStatus,
+    KnowledgeBaseImpl,
 )
 
 
@@ -67,6 +66,7 @@ async def test_storage_backend():
         print(f"  Initial load (empty): {len(items)} items")
 
         from datetime import datetime
+
         from ai_market_analyst.knowledge_base import StoredItem
 
         test_item = StoredItem(

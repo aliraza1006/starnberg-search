@@ -1,28 +1,25 @@
 """
 Test script for the AgenticCollector implementation.
 """
-import asyncio
 import os
 import sys
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
 
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation import AgenticCollector
-from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
-    TavilySearchTool,
-    TavilySearchResult,
-    TavilySearchOutput,
-)
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
     RelevantResultTracker,
 )
+from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
+    TavilySearchTool,
+)
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.topic import Topic
-from ai_market_analyst.domain.data.expert_input import ExpertInput
-from ai_market_analyst.domain.data.company_info import CompanyInfo
 
 
 class TestTavilySearchTool:

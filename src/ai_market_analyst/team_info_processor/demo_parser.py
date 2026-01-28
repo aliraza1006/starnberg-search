@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Demo script to show how WorkpathTeamParser ingests teams.yml and outputs data"""
 
-from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
-from ai_market_analyst.domain.data.team_info import TeamInfo
-import yaml
 import json
+
+from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
+
 
 def main():
     # Create parser instance with the teams YAML file
@@ -30,7 +30,7 @@ def main():
         print(f"Team ID: {team.get_id()}")
         print(f"Team Name: {team.data.get('name', 'N/A')}")
         print(f"Parents: {team.data.get('parents', [])}")
-        print(f"\nTeam Data:")
+        print("\nTeam Data:")
         print(json.dumps(team.data, indent=2, default=str))
     
     print("\n" + "=" * 80)

@@ -9,16 +9,16 @@ These tests require:
 Run with: pytest tests/test_topic_based_info_aggregator_integration.py -v -m agent
 Skip with: pytest -m "not agent"
 """
-import pytest
 import os
 from typing import List
 
-from ai_market_analyst.info_aggregator.implementation.topic_based_info_aggregator import TopicBasedInfoAggregator
+import pytest
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
-
+from ai_market_analyst.info_aggregator.implementation.topic_based_info_aggregator import TopicBasedInfoAggregator
 
 # Skip all tests in this module if Azure OpenAI credentials are not set
 pytestmark = pytest.mark.agent

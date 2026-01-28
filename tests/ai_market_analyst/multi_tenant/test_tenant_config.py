@@ -1,4 +1,3 @@
-import pytest
 from pathlib import Path
 
 from ai_market_analyst.multi_tenant.tenant_config import TenantConfig

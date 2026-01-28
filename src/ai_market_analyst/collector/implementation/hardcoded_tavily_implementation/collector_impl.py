@@ -1,17 +1,16 @@
-import asyncio
 from typing import Optional, Set
-from dependency_injector.wiring import inject, Provide
 
-from ai_market_analyst.domain.interfaces.collector import Collector
-from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
-from ai_market_analyst.domain.data.expert_input import ExpertInput
-from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.domain.data.collected_information import CollectedInformation, RelevantInfo
+from dependency_injector.wiring import Provide, inject
 
 from ai_market_analyst.collector.domain.search_client import SearchClient
 from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.query_generator import QueryGenerator
-from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.source_filter import SourceFilter
 from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.relevance_evaluator import RelevanceEvaluator
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.source_filter import SourceFilter
+from ai_market_analyst.domain.data.collected_information import CollectedInformation, RelevantInfo
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.expert_input import ExpertInput
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.interfaces.collector import Collector
 
 
 class CollectorImpl(Collector):

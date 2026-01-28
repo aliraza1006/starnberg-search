@@ -1,22 +1,13 @@
 import json
 import logging
 import os
-from typing import Optional, List
+from typing import List, Optional
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
 from dependency_injector.wiring import Provide, inject
 
-from ai_market_analyst.domain.interfaces.collector import Collector
-from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
-from ai_market_analyst.domain.data.expert_input import ExpertInput
-from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.domain.data.collected_information import CollectedInformation
-
-from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
-    TavilySearchTool,
-)
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
     RelevantResultTracker,
 )
@@ -25,6 +16,17 @@ from ai_market_analyst.collector.implementation.agentic_tavily_implementation.to
 )
 
 logger = logging.getLogger(__name__)
+from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_scorer import (
+    RelevanceScorer,
+)
+from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.tavily_search_tool import (
+    TavilySearchTool,
+)
+from ai_market_analyst.domain.data.collected_information import CollectedInformation
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.expert_input import ExpertInput
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.interfaces.collector import Collector
 
 
 class AgenticCollector(Collector):
@@ -41,12 +43,14 @@ class AgenticCollector(Collector):
         azure_openai_model_id: str = Provide["config.azure_openai_model_id"],
         max_results_per_query: int = Provide["config.collector_max_results_per_query"],
         days_back: int = Provide["config.collector_number_of_days_back"],
+        relevance_threshold: float = Provide["config.collector_relevance_threshold"],
         expert_input: Optional[ExpertInput] = Provide["expert_input"],
         company_info: Optional[CompanyInfo] = Provide["company_info"]
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
         self._days_back = days_back
+        self._relevance_threshold = relevance_threshold
         tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
         self._expert_input = expert_input
@@ -233,4 +237,16 @@ Be thorough but selective. Quality over quantity."""
         agent = self._create_agent(system_prompt, tracker)
         await agent.arun(input=user_prompt)
         
-        return CollectedInformation(information=tracker.get_relevant_results())
+        collected_information = CollectedInformation(information=tracker.get_relevant_results())
+        
+        relevance_scorer = RelevanceScorer(
+            azure_openai_model_id=self._azure_openai_model_id,
+            relevance_threshold=self._relevance_threshold,
+            company_info=self._company_info,
+            expert_input=self._expert_input,
+        )
+        
+        return await relevance_scorer.score_and_filter(
+            collected_information=collected_information,
+            team_info_aggregate=team_info_aggregate,
+        )
