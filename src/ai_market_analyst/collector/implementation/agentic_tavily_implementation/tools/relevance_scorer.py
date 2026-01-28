@@ -1,10 +1,9 @@
 import logging
 import os
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
-from pydantic import BaseModel
 
 from ai_market_analyst.domain.data.collected_information import CollectedInformation, RelevantInfo
 from ai_market_analyst.domain.data.company_info import CompanyInfo
@@ -12,13 +11,16 @@ from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 
 
-class ScoredResult(BaseModel):
-    source: str
-    relevance_score: float
-
-
-class ScoredResults(BaseModel):
-    results: List[ScoredResult]
+class ScoreTracker:
+    """Tracks scores submitted by the agent via the tool."""
+    
+    def __init__(self):
+        self.scores: Dict[str, float] = {}
+    
+    def submit_scores(self, scores: Dict[str, int]) -> str:
+        """Store the submitted scores."""
+        self.scores = {source: float(score) for source, score in scores.items()}
+        return f"Received scores for {len(self.scores)} results"
 
 
 class RelevanceScorer:
@@ -38,7 +40,7 @@ class RelevanceScorer:
         self._company_info = company_info
         self._expert_input = expert_input
     
-    def _create_scoring_agent(self) -> Agent:
+    def _create_scoring_agent(self, tracker: ScoreTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
         azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
         
@@ -47,14 +49,69 @@ class RelevanceScorer:
         if not azure_endpoint:
             raise ValueError("AZURE_OPENAI_ENDPOINT is required")
         
-        instructions = """You are a relevance scoring expert for competitive intelligence.
+        def submit_relevance_scores(scores: Dict[str, int]) -> str:
+            """
+            Submit relevance scores for all results.
+            
+            This function MUST be called exactly once with scores for ALL results.
+            
+            Args:
+                scores: A dictionary mapping source URL (string) to relevance score (integer 0-100).
+                        Example: {
+                            "https://example.com/article1": 85,
+                            "https://example.com/article2": 45,
+                            "https://example.com/article3": 92
+                        }
+            
+            Returns:
+                str: Confirmation message
+            """
+            return tracker.submit_scores(scores)
 
-Your task is to evaluate each collected piece of information and assign a relevance score from 0 to 100.
+        return Agent(
+            model=AzureOpenAI(
+                id=self._azure_openai_model_id,
+                api_key=api_key,
+                azure_endpoint=azure_endpoint,
+                api_version="2024-10-21"
+            ),
+            tools=[submit_relevance_scores],
+            markdown=False,
+        )
+    
+    def _build_scoring_prompt(
+        self,
+        information: List[RelevantInfo],
+        team_info_aggregate: TeamInfoAggregate,
+    ) -> str:
+        results_text = ""
+        for i, info in enumerate(information, 1):
+            results_text += f"\n### Result {i}\n"
+            results_text += f"**Source:** {info.source}\n"
+            results_text += f"**Tagline:** {info.tagline}\n"
+            results_text += f"**Reason:** {info.relevance_logic.reason}\n"
+            results_text += f"**Topics:** {', '.join(info.relevance_logic.relevant_topics)}\n"
+        
+        topics_text = "\n".join([f"- {topic.name}" for topic in team_info_aggregate.topics])
+        
+        company_text = ""
+        if self._company_info:
+            company_text = f"\n### Company: {self._company_info.name}"
+            if self._company_info.strategy:
+                company_text += f"\nStrategy: {self._company_info.strategy}"
+        
+        expert_text = ""
+        if self._expert_input:
+            expert_text = f"\n### Expert Guidelines:\n{self._expert_input.guidelines}"
+        
+        return f"""You are a relevance scoring expert for competitive intelligence.
+
+Your task is to evaluate each result and assign a relevance score from 0 to 100.
 
 SCORING CRITERIA:
 - 90-100: Highly relevant - Direct competitor action with significant strategic implications
 - 70-89: Relevant - Clear competitive intelligence value, actionable insights
-- 50-69: Moderately relevant - Some competitive context but limited actionability  
+- 50-69: Moderately relevant - Some competitive context but limited actionability
 - 30-49: Low relevance - Tangentially related, minimal strategic value
 - 0-29: Not relevant - Off-topic, outdated, or not actionable
 
@@ -65,51 +122,21 @@ FACTORS TO CONSIDER:
 4. Strategic significance - does this impact market position?
 5. Specificity - concrete details vs vague statements
 
-Return scores for ALL results provided (as integers from 0 to 100)."""
+## Results to Score:{results_text}
 
-        return Agent(
-            model=AzureOpenAI(
-                id=self._azure_openai_model_id,
-                api_key=api_key,
-                azure_endpoint=azure_endpoint,
-                api_version="2024-10-21"
-            ),
-            instructions=instructions,
-            response_model=ScoredResults,
-            markdown=False,
-        )
-    
-    def _build_scoring_prompt(
-        self,
-        information: List[RelevantInfo],
-        team_info_aggregate: TeamInfoAggregate,
-    ) -> str:
-        parts = ["## Results to Score:"]
-        
-        for i, info in enumerate(information, 1):
-            parts.append(f"\n### Result {i}")
-            parts.append(f"**Source:** {info.source}")
-            parts.append(f"**Tagline:** {info.tagline}")
-            parts.append(f"**Reason:** {info.relevance_logic.reason}")
-            parts.append(f"**Topics:** {', '.join(info.relevance_logic.relevant_topics)}")
-        
-        parts.append("\n## Context:")
-        parts.append("### Strategic Topics:")
-        for topic in team_info_aggregate.topics:
-            parts.append(f"- {topic.name}")
-        
-        if self._company_info:
-            parts.append(f"\n### Company: {self._company_info.name}")
-            if self._company_info.strategy:
-                parts.append(f"Strategy: {self._company_info.strategy}")
-        
-        if self._expert_input:
-            parts.append(f"\n### Expert Guidelines:\n{self._expert_input.guidelines}")
-        
-        parts.append("\n## Instructions:")
-        parts.append("Score each result's relevance (0-100). Return the source URL and score for each.")
-        
-        return "\n".join(parts)
+## Context:
+### Strategic Topics:
+{topics_text}{company_text}{expert_text}
+
+## Instructions:
+CRITICAL: You MUST call submit_relevance_scores exactly once with ALL results.
+The function requires a dictionary where each key is the source URL and each value is the score (0-100).
+
+Example of the CORRECT way to call it:
+submit_relevance_scores(scores={{
+    "https://example.com/article1": 85,
+    "https://example.com/article2": 45
+}})"""
     
     async def score_and_filter(
         self,
@@ -129,16 +156,16 @@ Return scores for ALL results provided (as integers from 0 to 100)."""
         if not collected_information.information:
             return collected_information
         
-        agent = self._create_scoring_agent()
+        tracker = ScoreTracker()
+        agent = self._create_scoring_agent(tracker)
         prompt = self._build_scoring_prompt(
             collected_information.information,
             team_info_aggregate,
         )
         
-        response = await agent.arun(input=prompt)
-        scored_results: ScoredResults = response.content
+        await agent.arun(input=prompt)
         
-        score_map = {r.source: r.relevance_score for r in scored_results.results}
+        score_map = tracker.scores
         
         filtered_results = []
         for info in collected_information.information:
