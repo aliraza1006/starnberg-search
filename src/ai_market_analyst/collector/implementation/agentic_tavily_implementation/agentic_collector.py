@@ -50,7 +50,7 @@ class AgenticCollector(Collector):
             raise ValueError("AZURE_OPENAI_ENDPOINT is required")
 
         @tool
-        async def tavily_search(query: str, max_results: int = 10) -> str:
+        async def tavily_search(query: str, max_results: int = self._max_results_per_query) -> str:
             """
             Search for news articles about competitors using the Tavily API.
             
@@ -60,7 +60,7 @@ class AgenticCollector(Collector):
             
             Args:
                 query: The search query to execute. Should be specific and target competitor news.
-                max_results: Maximum number of results to return (default: 10)
+                max_results: Maximum number of results to return (default: {self._max_results_per_query})
                 
             Returns:
                 JSON string containing filtered search results with title, url, content, and score.
@@ -136,8 +136,7 @@ RELEVANCE CRITERIA - Only mark as relevant if the article contains:
 - Leadership changes or organizational restructuring
 - Strategic announcements or market positioning
 
-Be thorough but selective. Quality over quantity.
-Max results per search: {self._max_results_per_query}"""
+Be thorough but selective. Quality over quantity."""
 
     def _build_user_prompt(
         self,
@@ -152,7 +151,7 @@ Max results per search: {self._max_results_per_query}"""
             parts.append(f"- {topic.name} ({team_count} teams subscribed)")
         
         if company_info:
-            parts.append(f"\n## Company Strategy Context:\n{company_info.strategy}")
+            parts.append(f"\n## Company Information:\n{company_info.to_prompt()}")
         
         if expert_input:
             parts.append(f"\n## Expert Guidelines:\n{expert_input.guidelines}")

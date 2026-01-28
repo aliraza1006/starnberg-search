@@ -37,8 +37,24 @@ class TestWorkpathTeamProcessorUnit:
         """Test that get_info_about_all_teams delegates to parser.parse()"""
         mock_parser = Mock(spec=WorkpathTeamParser)
         mock_teams = [
-            TeamInfo(data={'id': 1, 'name': 'Team 1'}),
-            TeamInfo(data={'id': 2, 'name': 'Team 2'}),
+            TeamInfo(data={
+                'id': 1,
+                'name': 'Team 1',
+                'lead_id': 10,
+                'parents': [],
+                'description': 'Desc 1',
+                'archived_at': None,
+                'deleted_at': None,
+            }),
+            TeamInfo(data={
+                'id': 2,
+                'name': 'Team 2',
+                'lead_id': 20,
+                'parents': [],
+                'description': 'Desc 2',
+                'archived_at': None,
+                'deleted_at': None,
+            }),
         ]
         mock_parser.parse.return_value = mock_teams
         
@@ -48,9 +64,15 @@ class TestWorkpathTeamProcessorUnit:
         # Verify parser was called exactly once
         mock_parser.parse.assert_called_once()
         
-        # Verify result matches what parser returned
-        assert result == mock_teams
+        # Verify result count and filtered shape
         assert len(result) == 2
+        assert result[0].data == {
+            'id': 1,
+            'lead_id': 10,
+            'name': 'Team 1',
+            'parents': [],
+            'description': 'Desc 1',
+        }
     
     @pytest.mark.asyncio
     async def test_get_info_about_all_teams_returns_empty_list(self):
@@ -69,9 +91,9 @@ class TestWorkpathTeamProcessorUnit:
         """Test that processor returns list of TeamInfo objects"""
         mock_parser = Mock(spec=WorkpathTeamParser)
         mock_teams = [
-            TeamInfo(data={'id': 1, 'name': 'Team A'}),
-            TeamInfo(data={'id': 2, 'name': 'Team B'}),
-            TeamInfo(data={'id': 3, 'name': 'Team C'}),
+            TeamInfo(data={'id': 1, 'name': 'Team A', 'lead_id': 1, 'parents': [], 'description': 'A', 'archived_at': None, 'deleted_at': None}),
+            TeamInfo(data={'id': 2, 'name': 'Team B', 'lead_id': 2, 'parents': [], 'description': 'B', 'archived_at': None, 'deleted_at': None}),
+            TeamInfo(data={'id': 3, 'name': 'Team C', 'lead_id': 3, 'parents': [], 'description': 'C', 'archived_at': None, 'deleted_at': None}),
         ]
         mock_parser.parse.return_value = mock_teams
         
@@ -87,9 +109,9 @@ class TestWorkpathTeamProcessorUnit:
         """Test that processor preserves the order of teams from parser"""
         mock_parser = Mock(spec=WorkpathTeamParser)
         mock_teams = [
-            TeamInfo(data={'id': 5, 'name': 'Team 5'}),
-            TeamInfo(data={'id': 1, 'name': 'Team 1'}),
-            TeamInfo(data={'id': 3, 'name': 'Team 3'}),
+            TeamInfo(data={'id': 5, 'name': 'Team 5', 'lead_id': 5, 'parents': [], 'description': 'Five', 'archived_at': None, 'deleted_at': None}),
+            TeamInfo(data={'id': 1, 'name': 'Team 1', 'lead_id': 1, 'parents': [], 'description': 'One', 'archived_at': None, 'deleted_at': None}),
+            TeamInfo(data={'id': 3, 'name': 'Team 3', 'lead_id': 3, 'parents': [], 'description': 'Three', 'archived_at': None, 'deleted_at': None}),
         ]
         mock_parser.parse.return_value = mock_teams
         
@@ -103,21 +125,31 @@ class TestWorkpathTeamProcessorUnit:
     
     @pytest.mark.asyncio
     async def test_processor_does_not_modify_parser_results(self):
-        """Test that processor returns parser results without modification"""
+        """Test that processor filters team data to expected fields"""
         mock_parser = Mock(spec=WorkpathTeamParser)
         original_team = TeamInfo(data={
             'id': 1,
             'name': 'Original Team',
-            'special_field': 'special_value'
+            'lead_id': 10,
+            'parents': [],
+            'description': 'Special description',
+            'archived_at': None,
+            'deleted_at': None,
+            'special_field': 'special_value',
         })
         mock_parser.parse.return_value = [original_team]
         
         processor = WorkpathTeamProcessor(mock_parser)
         result = await processor.get_info_about_all_teams()
         
-        # Verify data is unchanged
-        assert result[0].data == original_team.data
-        assert result[0].data['special_field'] == 'special_value'
+        # Verify data is filtered to expected fields
+        assert result[0].data == {
+            'id': 1,
+            'lead_id': 10,
+            'name': 'Original Team',
+            'parents': [],
+            'description': 'Special description',
+        }
 
 
 class TestWorkpathTeamProcessorIntegration:
@@ -132,7 +164,7 @@ class TestWorkpathTeamProcessorIntegration:
         teams = await processor.get_info_about_all_teams()
         
         # Verify we got the expected number of teams
-        assert len(teams) == 5
+        assert len(teams) == 4
         
         # Verify all items are TeamInfo objects
         for team in teams:
@@ -153,7 +185,7 @@ class TestWorkpathTeamProcessorIntegration:
     
     @pytest.mark.asyncio
     async def test_processor_returns_teams_with_filtered_fields(self, sample_teams_yaml):
-        """Test that processor returns teams with only filtered fields (id, lead_id, name, parents)"""
+        """Test that processor returns teams with only filtered fields (id, lead_id, name, parents, description)"""
         parser = WorkpathTeamParser(sample_teams_yaml)
         processor = WorkpathTeamProcessor(parser)
         
@@ -161,13 +193,13 @@ class TestWorkpathTeamProcessorIntegration:
         
         # Check first team has ONLY the filtered fields
         first_team = teams[0]
-        required_fields = ['id', 'lead_id', 'name', 'parents']
+        required_fields = ['id', 'lead_id', 'name', 'parents', 'description']
         
         for field in required_fields:
             assert field in first_team.data, f"Field '{field}' missing from team data"
         
-        # Verify ONLY these 4 fields are present (no extras)
-        assert len(first_team.data) == 4
+        # Verify ONLY these fields are present (no extras)
+        assert len(first_team.data) == 5
     
     @pytest.mark.asyncio
     async def test_processor_returns_correct_data_types(self, sample_teams_yaml):
@@ -183,6 +215,7 @@ class TestWorkpathTeamProcessorIntegration:
         assert isinstance(first_team_data['lead_id'], int)
         assert isinstance(first_team_data['name'], str)
         assert isinstance(first_team_data['parents'], list)
+        assert isinstance(first_team_data['description'], str)
     
     @pytest.mark.asyncio
     async def test_full_workflow_from_file_to_teams(self, sample_teams_yaml):
@@ -198,7 +231,7 @@ class TestWorkpathTeamProcessorIntegration:
         
         # Step 3: Get all teams
         teams = await processor.get_info_about_all_teams()
-        assert len(teams) == 5
+        assert len(teams) == 4
         
         # Step 4: Verify data integrity (filtered fields only)
         for team in teams:
@@ -207,6 +240,7 @@ class TestWorkpathTeamProcessorIntegration:
             assert 'lead_id' in team.data
             assert 'name' in team.data
             assert 'parents' in team.data
+            assert 'description' in team.data
     
     @pytest.mark.asyncio
     async def test_processor_with_actual_teams_data_file(self):
@@ -232,7 +266,7 @@ class TestWorkpathTeamProcessorIntegration:
             assert isinstance(team, TeamInfo)
             assert 'id' in team.data
             assert 'name' in team.data
-            assert 'report_enabled' in team.data
+            assert 'description' in team.data
 
 
 class TestWorkpathTeamProcessorErrorHandling:
@@ -273,7 +307,15 @@ class TestWorkpathTeamProcessorErrorHandling:
         mock_parser = Mock(spec=WorkpathTeamParser)
         # Create 1000 mock teams
         mock_teams = [
-            TeamInfo(data={'id': i, 'name': f'Team {i}'})
+            TeamInfo(data={
+                'id': i,
+                'name': f'Team {i}',
+                'lead_id': i,
+                'parents': [],
+                'description': f'Description {i}',
+                'archived_at': None,
+                'deleted_at': None,
+            })
             for i in range(1000)
         ]
         mock_parser.parse.return_value = mock_teams
@@ -301,7 +343,7 @@ class TestWorkpathTeamProcessorDataIntegrity:
         teams3 = await processor.get_info_about_all_teams()
         
         # Verify consistency
-        assert len(teams1) == len(teams2) == len(teams3) == 5
+        assert len(teams1) == len(teams2) == len(teams3) == 4
         
         # Verify same IDs in same order
         ids1 = [t.data['id'] for t in teams1]
@@ -340,8 +382,8 @@ teams_1:
         assert team_data['lead_id'] == 101
         assert team_data['name'] == "Team With Nulls"
         assert team_data['parents'] == []
+        assert team_data['description'] is None
         
         # Verify non-filtered fields are NOT present
-        assert 'description' not in team_data
         assert 'archived_at' not in team_data
         assert 'embedding' not in team_data

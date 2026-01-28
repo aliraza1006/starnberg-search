@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from typing import List, Optional
 from datetime import datetime
+from ai_market_analyst.domain.data.company_info import CompanyInfo
 from ai_market_analyst.domain.data.collected_information import RelevantInfo
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
@@ -31,7 +32,7 @@ class NewsletterAgent:
         """
         self._emails_dir = emails_dir
     
-    async def process_team(self, team: TeamInfo, all_info: List[RelevantInfo]) -> List[TeamNewsletter]:
+    async def process_team(self, team: TeamInfo, all_info: List[RelevantInfo], company_info: Optional[CompanyInfo] = None) -> List[TeamNewsletter]:
         """
         Process one team: analyze all available info, decide what's relevant,
         and create an email using the _write_email tool when relevant.
@@ -39,6 +40,7 @@ class NewsletterAgent:
         Args:
             team: The team information (includes topics, interests, etc.)
             all_info: ALL available information to be sent out
+            company_info: Optional company strategy information
             
         Returns:
             List of newsletters sent out
@@ -67,7 +69,7 @@ class NewsletterAgent:
             return f"Email sent successfully"
 
         # Prepare the prompt for the agent
-        prompt = await self._prepare_prompt(team, all_info)
+        prompt = await self._prepare_prompt(team, all_info, company_info)
 
         # Run the agent (it will decide what to include and call _write_email when relevant)
         agent = await self._create_agent([_write_email])
@@ -90,16 +92,17 @@ class NewsletterAgent:
 """
         
         # Write to file
-        with open(filename, 'w') as f:
+        with open(filename, 'w', encoding='utf-8') as f:
             f.write(email_text)
 
-    async def _prepare_prompt(self, team: TeamInfo, all_info: List[RelevantInfo]) -> str:
+    async def _prepare_prompt(self, team: TeamInfo, all_info: List[RelevantInfo], company_info: Optional[CompanyInfo] = None) -> str:
         """
         Create the prompt that gives the agent team context and all available information.
         
         Args:
             team: Team information
             all_info: All available information items
+            company_info: Optional company strategy information
             
         Returns:
             Formatted prompt string
@@ -108,12 +111,19 @@ class NewsletterAgent:
         team_data = team.data
         team_topics = team_data.get('topics', [])
         
+        # Build company info string
+        company_info_str = company_info.to_prompt() if company_info else "Not provided"
+        
         # Build the prompt
         parts = [
             f"""# Task: Create Newsletter for Team
             ## Team Context
             **Topics of Interest**: {', '.join(team_topics) if team_topics else 'Not specified'}
             **Team Data**: {json.dumps(team_data)}
+            
+            ## Company Information
+            {company_info_str}
+            
             ## Available Information
             Below is ALL available information. You must decide which items are relevant for this team.
             """
@@ -122,12 +132,12 @@ class NewsletterAgent:
         # Add all available information
         for idx, info in enumerate(all_info, 1):
             parts.extend([
-                f"### Item {idx}",
-                f"**Tagline**: {info.tagline}",
-                f"**Source**: {info.source}",
-                f"**Topics**: {', '.join(info.relevance_logic.relevant_topics)}",
-                f"**Reason**: {info.relevance_logic.reason}",
-                ""
+                f"""### Item {idx}
+                **Tagline**: {info.tagline} 
+                **Source**: {info.source}
+                **Topics**: {', '.join(info.relevance_logic.relevant_topics)}
+                **Reason**: {info.relevance_logic.reason}
+                """
             ])
         
         parts.extend([

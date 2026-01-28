@@ -101,11 +101,15 @@ class TenantContainer(containers.DeclarativeContainer):
         deduplicator=deduplicator,
     )
 
-    # --- Dissemination Engine (tenant-specific paths) ---
+    # --- Company Info (defaults to None - will be overridden by workpath API/debug orchestrator) ---
+    company_info = providers.Object(None)
+
+    # --- Dissemination Engine ---
     dissemination_engine = providers.Singleton(
         "ai_market_analyst.dissemination_engine.dissemination_engine.NewsletterDisseminationEngine",
         team_info_processor=team_info_processor,
-        emails_dir=tenant_config.provided.emails_folder_path,
+        info_aggregator=info_aggregator,
+        company_info=company_info,
     )
 
 
@@ -127,6 +131,6 @@ def get_tenant_container(tenant_id: str) -> TenantContainer:
         raise ValueError(f"Unknown tenant: {tenant_id}. Available: {registry.get_tenant_ids()}")
     
     tenant_config.ensure_directories_exist()
-    container = TenantContainer(tenant_config=tenant_config)
+    container = TenantContainer(tenant_config=tenant_config, company_info="")
     
     return container

@@ -205,7 +205,6 @@ class TestAgenticCollector:
             
             assert "tavily_search" in prompt
             assert "mark_as_relevant" in prompt
-            assert "5" in prompt  # max_results_per_query
             # Verify filtering is mentioned as built-in
             assert "automatically filtered" in prompt or "filtered" in prompt.lower()
 
