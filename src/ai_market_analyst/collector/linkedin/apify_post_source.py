@@ -129,12 +129,20 @@ class ApifyLinkedInPostSource(LinkedInPostSource):
             except (ValueError, AttributeError):
                 pass
 
+        likes = item.get("likesCount") or item.get("likes")
+        if not isinstance(likes, int):
+            likes = None
+
+        comments = item.get("commentsCount") or item.get("comments")
+        if not isinstance(comments, int):
+            comments = None
+
         return LinkedInPost(
             url=item.get("postUrl") or item.get("url") or "",
             text=item.get("text") or item.get("content") or "",
             author_name=item.get("authorName") or item.get("author"),
             author_url=item.get("authorUrl") or item.get("authorProfileUrl"),
             published_at=published_at,
-            likes=item.get("likesCount") or item.get("likes"),
-            comments=item.get("commentsCount") or item.get("comments"),
+            likes=likes,
+            comments=comments,
         )

@@ -18,14 +18,12 @@ from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 
-from ai_market_analyst.collector import (
-    TavilySearchClient,
-    SourceFilter,
-    QueryGenerator,
-    RelevanceEvaluator,
-    CollectorImpl,
-    SearchResult,
-)
+from ai_market_analyst.collector.domain.search_client import SearchResult
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client import TavilySearchClient
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.source_filter import SourceFilter
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.query_generator import QueryGenerator
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.relevance_evaluator import RelevanceEvaluator
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.collector_impl import CollectorImpl
 
 
 def has_tavily_credentials():

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from typing import Optional, List
 
@@ -20,6 +21,8 @@ from ai_market_analyst.collector.implementation.agentic_tavily_implementation.to
     RelevantResultTracker,
 )
 
+logger = logging.getLogger(__name__)
+
 
 class AgenticCollector(Collector):
     """
@@ -39,10 +42,12 @@ class AgenticCollector(Collector):
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
+        self._days_back = days_back
         tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
         self._expert_input = expert_input
         self._company_info = company_info
+        self._linkedin_enabled = os.getenv("LINKEDIN_SCRAPING_ENABLED", "").lower() in ("1", "true", "yes")
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
@@ -173,10 +178,74 @@ Be thorough but selective. Quality over quantity."""
         
         tracker = RelevantResultTracker()
         
+        linkedin_results_section = await self._fetch_linkedin_posts_section()
+        
         system_prompt = self._build_system_prompt()
         user_prompt = self._build_user_prompt(team_info_aggregate, self._expert_input, self._company_info)
+        if linkedin_results_section:
+            user_prompt += linkedin_results_section
         
         agent = self._create_agent(system_prompt, tracker)
         await agent.arun(input=user_prompt)
         
         return CollectedInformation(information=tracker.get_relevant_results())
+
+    async def _fetch_linkedin_posts_section(self) -> str:
+        if not self._linkedin_enabled:
+            return ""
+
+        if not self._expert_input or not self._expert_input.guidelines:
+            return ""
+
+        try:
+            from ai_market_analyst.collector.linkedin.linkedin_post_collector import (
+                LinkedInPostCollector,
+                parse_competitor_names_from_guidelines,
+            )
+            from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+            from ai_market_analyst.collector.linkedin.apify_post_source import ApifyLinkedInPostSource
+            from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client import TavilySearchClient
+
+            competitor_names = parse_competitor_names_from_guidelines(self._expert_input.guidelines)
+            if not competitor_names:
+                logger.info("No competitor names found in expert guidelines for LinkedIn scraping")
+                return ""
+
+            logger.info(f"LinkedIn scraping enabled. Fetching posts for {len(competitor_names)} competitors: {competitor_names}")
+
+            search_client = TavilySearchClient(days_back=30)
+            url_resolver = LinkedInCompanyUrlResolver(search_client=search_client)
+            post_source = ApifyLinkedInPostSource()
+
+            linkedin_collector = LinkedInPostCollector(
+                post_source=post_source,
+                url_resolver=url_resolver,
+                days_back=self._days_back,
+                limit_per_source=int(os.getenv("LINKEDIN_MAX_POSTS_PER_SOURCE", "10")),
+                deep_scrape=os.getenv("LINKEDIN_DEEP_SCRAPE", "true").lower() in ("1", "true", "yes"),
+            )
+
+            results = await linkedin_collector.collect_for_competitors(competitor_names)
+
+            if not results:
+                logger.info("No LinkedIn posts found for competitors")
+                return ""
+
+            logger.info(f"Fetched {len(results)} LinkedIn posts from competitors")
+
+            lines = ["\n\n## LinkedIn Posts from Competitors (pre-fetched):"]
+            lines.append("Review these posts and mark relevant ones using mark_as_relevant.\n")
+            for i, r in enumerate(results, 1):
+                lines.append(f"### Post {i}")
+                lines.append(f"- **URL**: {r.url}")
+                lines.append(f"- **Title**: {r.title}")
+                if r.published_date:
+                    lines.append(f"- **Date**: {r.published_date}")
+                lines.append(f"- **Content**: {r.content[:500]}{'...' if len(r.content) > 500 else ''}")
+                lines.append("")
+
+            return "\n".join(lines)
+
+        except Exception as e:
+            logger.error(f"Failed to fetch LinkedIn posts: {e}", exc_info=True)
+            return ""

@@ -6,7 +6,8 @@ These tests demonstrate how to inject a mock agent for testing without making re
 import pytest
 from typing import Optional
 
-from ai_market_analyst.collector import RelevanceEvaluator, SearchResult
+from ai_market_analyst.collector.domain.search_client import SearchResult
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.relevance_evaluator import RelevanceEvaluator
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
 
