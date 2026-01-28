@@ -17,6 +17,11 @@ def _run_tenant_in_process(tenant_id: str, interactive: bool = False) -> Dict[st
     Each process initializes its own container with proper wiring.
     """
     try:
+        logging.basicConfig(
+            level=logging.INFO,
+            format=f'%(asctime)s - [{tenant_id}] - %(levelname)s - %(message)s'
+        )
+
         from ai_market_analyst.dependency_injector import get_tenant_container
         container = get_tenant_container(tenant_id)
         container.wire(
@@ -95,10 +100,10 @@ def main():
     # Use 'spawn' for clean process isolation (required on macOS)
     multiprocessing.set_start_method('spawn', force=True)
     
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
+    # logging.basicConfig(
+    #     level=logging.INFO,
+    #     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    # )
     
     dotenv.load_dotenv()
     

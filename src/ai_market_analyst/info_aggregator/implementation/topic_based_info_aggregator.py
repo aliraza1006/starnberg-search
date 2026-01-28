@@ -131,18 +131,7 @@ class TopicBasedInfoAggregator(InfoAggregator):
     
     def _estimate_base_prompt_tokens(self, aggregate: InternalTeamInfoAggregate) -> int:
         topics_str = ", ".join([topic.name for topic in aggregate.topics])
-        base_prompt = f"""You are analyzing teams to assign relevant topics of interest for competitive intelligence.
-
-Existing topics: {topics_str if topics_str else "None"}
-
-Teams to analyze:
-
-For each team, determine the most relevant topic(s) that would help track competitors and market trends.
-Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
-- Reuse existing topics whenever possible.
-- Keep the total number of topics strictly less than the number of teams being analyzed.
-- Only create a new topic if no existing topic can reasonably cover the team's news needs.
-- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed."""
+        base_prompt = self._get_prompt(topics_str, "")
         return len(base_prompt) // self.CHARS_PER_TOKEN_ESTIMATE
     
     def _estimate_team_tokens(self, team: TeamInfo) -> int:
@@ -198,41 +187,7 @@ Topics are news-tracking categories and must be MECE (mutually exclusive, collec
         existing_topics_str = ", ".join([topic.name for topic in existing_aggregate.topics])
         teams_description = self._format_teams_for_agent(batch)
         
-        prompt = f"""You are analyzing teams to assign relevant topics of interest for competitive intelligence.
-
-Existing topics: {existing_topics_str if existing_topics_str else "None"}
-
-Teams to analyze:
-{teams_description}
-
-For each team, determine the most relevant topic(s) of interest for building a competitor intelligence newsletter. 
-If the team wouldn't be interested in competitor intelligence, return an empty list.
-You can either:
-1. Use existing topics if they match
-2. Create new topics if needed (pass them in the new_topics parameter)
-Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
-- Reuse existing topics whenever possible.
-- Keep the total number of topics strictly less than the number of teams in this batch.
-- Only create a new topic if no existing topic can reasonably cover the team's news needs.
-- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed.
-
-CRITICAL: You MUST call save_topic_assignments exactly once with ALL teams in a single call.
-The function requires a single dictionary parameter called 'assignments' where:
-- Each key is a team ID (the "id" field from the team data)
-- Each value is a list of topic names
-
-Example of the CORRECT way to call it:
-save_topic_assignments(
-    assignments={{
-        "7912": ["Power Grid Solutions", "Project Management"],
-        "7913": ["Procurement", "Infrastructure"]
-    }},
-    new_topics=["Power Grid Solutions"]
-)
-
-Do NOT call it multiple times or with separate parameters for each team.
-Focus on topics that would be useful for finding relevant competitors and market information.
-"""
+        prompt = self._get_prompt(existing_topics_str, teams_description)
         
         answer: RunOutput = await agent.arun(prompt)
         logging.info(f"Agent answer: {answer.content}")
@@ -287,3 +242,42 @@ Focus on topics that would be useful for finding relevant competitors and market
             topics=list(all_topics.values()),
             teams_by_topic=teams_by_topic
         )
+
+    def _get_prompt(self, existing_topics_str: str, teams_description: str) -> str:
+        return f"""You are analyzing teams to assign relevant topics of interest for competitive intelligence.
+
+Existing topics: {existing_topics_str if existing_topics_str else "None"}
+
+Teams to analyze:
+{teams_description}
+
+For each team, determine the most relevant topic(s) of interest for building a competitor intelligence newsletter. 
+If the team wouldn't be interested in competitor intelligence, return an empty list.
+You can either:
+1. Use existing topics if they match
+2. Create new topics if needed (pass them in the new_topics parameter)
+Topics are news-tracking categories and must be MECE (mutually exclusive, collectively exhaustive) while maximizing compression:
+- Reuse existing topics whenever possible.
+- Only create a new topic if no existing topic can reasonably cover the team's news needs.
+- Avoid overlapping or near-duplicate topics; merge into broader news categories when needed.
+- If competitor related news isn't relevant to a team, then assign them an empty topic list
+
+CRITICAL: You MUST call save_topic_assignments exactly once with ALL teams in a single call.
+The function requires a single dictionary parameter called 'assignments' where:
+- Each key is a team ID (the "id" field from the team data)
+- Each value is a list of topic names
+And optionally a list of strings called 'new_topics' where:
+- Each string is a new topic name that is now assigned to a team, but wasnt in the existing topics list
+
+Example of the CORRECT way to call it:
+save_topic_assignments(
+    assignments={{
+        "7912": ["Power Grid Solutions", "Project Management"],
+        "7913": ["Procurement", "Infrastructure"]
+    }},
+    new_topics=["Power Grid Solutions"]
+)
+
+Do NOT call it multiple times or with separate parameters for each team.
+Focus on topics that would be useful for finding relevant competitors and market information.
+"""

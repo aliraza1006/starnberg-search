@@ -180,7 +180,7 @@ WORKFLOW:
 4. Evaluate each result for competitive intelligence value
 5. For relevant results, call mark_as_relevant with:
    - A concise tagline summarizing the competitor action
-   - A reason explaining the competitive implication (threat/opportunity)
+   - A reason explaining the competitive implication (threat/opportunity) and why this is considered relevant
    - The relevant topics
 
 RELEVANCE CRITERIA - Only mark as relevant if the article/post contains:
@@ -190,6 +190,7 @@ RELEVANCE CRITERIA - Only mark as relevant if the article/post contains:
 - Funding rounds or financial news
 - Leadership changes or organizational restructuring
 - Strategic announcements or market positioning
+- All of these only if the other companies are competitors to the company of interest
 
 Be thorough but selective. Quality over quantity."""
 
