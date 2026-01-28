@@ -45,6 +45,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             mock_tracker_results = [
                 RelevantInfo(
@@ -132,6 +133,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             mock_tracker_results = [
                 RelevantInfo(
@@ -225,6 +227,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             mock_tracker_results = [
                 RelevantInfo(
@@ -308,6 +311,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             with patch.object(collector, '_create_agent', return_value=mock_agent):
                 with patch('ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool.RelevantResultTracker') as MockTracker:
@@ -341,6 +345,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             mock_tracker_results = [
                 RelevantInfo(
@@ -420,6 +425,7 @@ class TestAgenticCollectorWithRelevanceScoring:
             
             mock_agent = MagicMock()
             mock_agent.arun = AsyncMock()
+            mock_agent.aprint_response = AsyncMock()
             
             mock_tracker_results = [
                 RelevantInfo(

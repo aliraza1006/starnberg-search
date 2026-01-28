@@ -1,8 +1,10 @@
 import json
+import logging
 import os
+from datetime import datetime
 from typing import List, Optional
 
-from agno.agent import Agent
+from agno.agent import Agent, RunOutput
 from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
 from dependency_injector.wiring import Provide, inject
@@ -22,6 +24,7 @@ from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.interfaces.collector import Collector
 
+logger = logging.getLogger(__name__)
 
 class AgenticCollector(Collector):
     """
@@ -43,6 +46,7 @@ class AgenticCollector(Collector):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
         self._relevance_threshold = relevance_threshold
+        self._days_back = days_back
         tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
         self._expert_input = expert_input
@@ -111,11 +115,14 @@ class AgenticCollector(Collector):
                 id=self._azure_openai_model_id,
                 api_key=api_key,
                 azure_endpoint=azure_endpoint,
-                api_version="2024-10-21"
+                api_version="2024-10-21",
+                reasoning_effort="medium",
             ),
             instructions=instructions,
             tools=[tavily_search, mark_as_relevant],
             markdown=False,
+            reasoning=True,
+            reasoning_min_steps=5,
         )
 
     def _build_system_prompt(self) -> str:
@@ -127,11 +134,12 @@ You have access to the following tools:
 1. **tavily_search**: Search for news articles about competitors. Results are automatically filtered to remove social media sites and duplicate URLs.
 2. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
 
-WORKFLOW:
-1. For each strategic topic, generate 2-3 targeted search queries about competitor activities
-2. Execute searches using tavily_search (results are already filtered and deduplicated)
-3. Evaluate and filter each result for competitive intelligence value, and relevance to the strategic topics
-4. Only for relevant results, call mark_as_relevant with:
+What to do (do all of this before responding):
+- Make a step by step plan for what you are going to do, and mark it off when you are done with each step (do not respond until all items on your list are marked off)
+- For each strategic topic, generate 2-3 targeted search queries about competitor activities
+- Execute searches using tavily_search (results are already filtered and deduplicated)
+- Evaluate and filter each result for competitive intelligence value, and relevance to the strategic topics
+- Only for relevant results, call mark_as_relevant with:
    - A concise tagline summarizing the competitor action
    - A reason explaining the competitive implication (threat/opportunity) and why this is considered relevant
    - The relevant topics
@@ -145,7 +153,8 @@ RELEVANCE CRITERIA - Only mark as relevant if the article contains:
 - Strategic announcements or market positioning
 - All of these only if the other companies are competitors to the company of interest
 
-Be thorough but selective. Quality over quantity."""
+Be thorough but selective. Quality over quantity. The final response is not important, only the calls to mark_as_relevant.
+Only respond after you have completed all the steps in the workflow."""
 
     def _build_user_prompt(
         self,
@@ -153,7 +162,8 @@ Be thorough but selective. Quality over quantity."""
         expert_input: Optional[ExpertInput],
         company_info: Optional[CompanyInfo],
     ) -> str:
-        parts = ["## Strategic Topics to Research:"]
+        current_date = datetime.now().strftime("%B %d, %Y")
+        parts = [f"## Strategic Topics to Research (as of {current_date}, looking back {self._days_back} days):"]
         
         for topic in team_info_aggregate.topics:
             team_count = len(team_info_aggregate.teams_by_topic.get(topic.name, []))
@@ -165,8 +175,18 @@ Be thorough but selective. Quality over quantity."""
         if expert_input:
             parts.append(f"\n## Expert Guidelines:\n{expert_input.guidelines}")
         
-        parts.append("\n## Instructions:")
-        parts.append("Search for competitor news related to each topic, filter and evaluate results, and mark relevant ones.")
+        parts.append("""
+# What to do (do all of this before responding):
+- Make a step by step plan for what you are going to do, and mark it off when you are done with each step (do not respond until all items on your list are marked off)
+- For each strategic topic, generate 2-3 targeted search queries about competitor activities
+- Execute searches using tavily_search (results are already filtered and deduplicated)
+- Evaluate and filter each result for competitive intelligence value, and relevance to the strategic topics
+- Only for relevant results, call mark_as_relevant with:
+   - A concise tagline summarizing the competitor action
+   - A reason explaining the competitive implication (threat/opportunity) and why this is considered relevant
+   - The relevant topics
+"""
+        )
         
         return "\n".join(parts)
 
@@ -182,8 +202,14 @@ Be thorough but selective. Quality over quantity."""
         user_prompt = self._build_user_prompt(team_info_aggregate, self._expert_input, self._company_info)
         
         agent = self._create_agent(system_prompt, tracker)
-        await agent.arun(input=user_prompt)
-        
+        await agent.aprint_response(
+            input=user_prompt,
+            show_full_reasoning=True,
+            show_message=False
+        )
+        #result: RunOutput = await agent.arun(input=user_prompt)
+        #logger.info(result.content)
+
         collected_information = CollectedInformation(information=tracker.get_relevant_results())
         
         relevance_scorer = RelevanceScorer(
@@ -191,6 +217,7 @@ Be thorough but selective. Quality over quantity."""
             relevance_threshold=self._relevance_threshold,
             company_info=self._company_info,
             expert_input=self._expert_input,
+            days_back=self._days_back,
         )
         
         return await relevance_scorer.score_and_filter(

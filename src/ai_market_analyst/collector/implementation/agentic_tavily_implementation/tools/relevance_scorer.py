@@ -1,9 +1,11 @@
 import logging
 import os
+from datetime import datetime
 from typing import Dict, List, Optional
 
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
+from dependency_injector.wiring import Provide, inject
 
 from ai_market_analyst.domain.data.collected_information import CollectedInformation, RelevantInfo
 from ai_market_analyst.domain.data.company_info import CompanyInfo
@@ -28,17 +30,20 @@ class RelevanceScorer:
     Uses AI to score the relevance of collected information and filter by threshold.
     """
     
+    @inject
     def __init__(
         self,
         azure_openai_model_id: str,
         relevance_threshold: float = 0.75,
         company_info: Optional[CompanyInfo] = None,
         expert_input: Optional[ExpertInput] = None,
+        days_back: int = Provide["config.collector_number_of_days_back"],
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._relevance_threshold = relevance_threshold
         self._company_info = company_info
         self._expert_input = expert_input
+        self._days_back = days_back
     
     def _create_scoring_agent(self, tracker: ScoreTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
@@ -49,7 +54,7 @@ class RelevanceScorer:
         if not azure_endpoint:
             raise ValueError("AZURE_OPENAI_ENDPOINT is required")
         
-        def submit_relevance_scores(scores: Dict[str, int]) -> str:
+        def submit_relevance_scores(scores: Optional[Dict[str, int]] = None) -> str:
             """
             Submit relevance scores for all results.
             
@@ -57,15 +62,20 @@ class RelevanceScorer:
             
             Args:
                 scores: A dictionary mapping source URL (string) to relevance score (integer 0-100).
-                        Example: {
-                            "https://example.com/article1": 85,
-                            "https://example.com/article2": 45,
-                            "https://example.com/article3": 92
+                        Example: 
+                        {
+                            "scores": {
+                                "https://example.com/article1": 85,
+                                "https://example.com/article2": 45,
+                                "https://example.com/article3": 92
+                            }
                         }
             
             Returns:
                 str: Confirmation message
             """
+            if scores is None or not scores:
+                return "Error: scores parameter is required. Please provide a dictionary mapping source URLs to scores."
             return tracker.submit_scores(scores)
 
         return Agent(
@@ -108,6 +118,9 @@ class RelevanceScorer:
 
 Your task is to evaluate each result and assign a relevance score from 0 to 100.
 
+Current date: {datetime.now().strftime("%B %d, %Y")}
+Information timeframe: Looking back {self._days_back} days
+
 SCORING CRITERIA:
 - 90-100: Highly relevant - Direct competitor action with significant strategic implications
 - 70-89: Relevant - Clear competitive intelligence value, actionable insights
@@ -133,10 +146,13 @@ CRITICAL: You MUST call submit_relevance_scores exactly once with ALL results.
 The function requires a dictionary where each key is the source URL and each value is the score (0-100).
 
 Example of the CORRECT way to call it:
-submit_relevance_scores(scores={{
-    "https://example.com/article1": 85,
-    "https://example.com/article2": 45
-}})"""
+{{
+    "scores": {{
+        "https://example.com/article1": 85,
+        "https://example.com/article2": 45,
+        "https://example.com/article3": 92
+    }}
+}}"""
     
     async def score_and_filter(
         self,
