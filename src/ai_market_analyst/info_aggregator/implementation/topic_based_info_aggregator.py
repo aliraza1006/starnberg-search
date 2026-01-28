@@ -26,6 +26,10 @@ class TopicBasedInfoAggregator(InfoAggregator):
         max_context_tokens: int = Provide["config.topic_aggregator_max_context_tokens"],
         agent_factory: Optional[Callable[[str, list], Agent]] = None
     ):
+        if isinstance(max_batch_size, Provide):
+            max_batch_size = 30
+        if isinstance(max_context_tokens, Provide):
+            max_context_tokens = 100000
         self.team_info_processor = team_info_processor
         self.repository = repository
         self.azure_openai_model_id = azure_openai_model_id

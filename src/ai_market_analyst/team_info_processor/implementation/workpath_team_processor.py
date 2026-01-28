@@ -22,7 +22,7 @@ class WorkpathTeamProcessor(TeamInfoProcessor):
                 continue
             if team.data.get("deleted_at", None) is not None:
                 continue
-                
+
             team.data = {
                 "id": team.data["id"],
                 "lead_id": team.data["lead_id"],

@@ -100,10 +100,10 @@ team1:
 
 
 class TestWorkpathTeamParserFiltering:
-    """Tests that parser filters to only specified fields"""
+    """Tests that parser preserves extra fields while validating required ones"""
     
     def test_only_extracts_specified_fields(self, tmp_path):
-        """Test that parser only extracts id, lead_id, name, and parents"""
+        """Test that parser preserves extra fields alongside required ones"""
         yaml_file = tmp_path / "teams.yml"
         yaml_file.write_text("""
 team1:
@@ -130,16 +130,16 @@ team1:
         assert 'name' in team_data
         assert 'parents' in team_data
         
-        # Should NOT have these fields
-        assert 'deleted_at' not in team_data
-        assert 'report_enabled' not in team_data
-        assert 'description' not in team_data
-        assert 'archived_at' not in team_data
-        assert 'nesting_level' not in team_data
-        assert 'external_id' not in team_data
+        # Extra fields should be preserved
+        assert 'deleted_at' in team_data
+        assert 'report_enabled' in team_data
+        assert 'description' in team_data
+        assert 'archived_at' in team_data
+        assert 'nesting_level' in team_data
+        assert 'external_id' in team_data
     
     def test_filtered_fields_count(self, tmp_path):
-        """Test that exactly 4 fields are extracted"""
+        """Test that extra fields are preserved beyond the required set"""
         yaml_file = tmp_path / "teams.yml"
         yaml_file.write_text("""
 team1:
@@ -155,7 +155,7 @@ team1:
         parser = WorkpathTeamParser(yaml_file_path=str(yaml_file))
         teams = parser.parse()
         
-        assert len(teams[0].data) == 4
+        assert len(teams[0].data) > 4
 
 
 class TestWorkpathTeamParserRubyTags:
@@ -416,6 +416,6 @@ team_2:
         assert ds_team.data['lead_id'] == 55
         assert ds_team.data['parents'] == []
         
-        # Verify filtering worked (no extra fields)
-        assert 'description' not in platform_team.data
-        assert 'external_id' not in ds_team.data
+        # Verify extra fields are preserved
+        assert 'description' in platform_team.data
+        assert 'external_id' in ds_team.data

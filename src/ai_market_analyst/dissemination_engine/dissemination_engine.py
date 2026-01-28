@@ -47,6 +47,10 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         self._team_info_processor = team_info_processor
         self._info_aggregator = info_aggregator
         self._company_info = company_info
+        if isinstance(self._info_aggregator, Provide):
+            self._info_aggregator = None
+        if isinstance(self._company_info, Provide):
+            self._company_info = None
         self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
 
     def _build_topics_by_team(self, team_info_aggregate: TeamInfoAggregate) -> Dict[str, List[str]]:
@@ -70,8 +74,10 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         """
         all_info = info_to_be_sent_out.information
         teams = await self._team_info_processor.get_info_about_all_teams()
-        team_info_aggregate = await self._info_aggregator.get_team_info_aggregate()
-        topics_by_team = self._build_topics_by_team(team_info_aggregate)
+        topics_by_team = None
+        if self._info_aggregator is not None:
+            team_info_aggregate = await self._info_aggregator.get_team_info_aggregate()
+            topics_by_team = self._build_topics_by_team(team_info_aggregate)
 
         results = []
         for team in teams:
@@ -79,13 +85,18 @@ class NewsletterDisseminationEngine(DisseminationEngine):
             # Skip if team_ids filter is provided and this team isn't in it
             if team_ids_to_disseminate is not None and team_id not in team_ids_to_disseminate:
                 continue
-            team_topics = topics_by_team.get(team_id)
+            team_topics = team.data.get('topics')
+            if team_topics is None and topics_by_team is not None:
+                team_topics = topics_by_team.get(team_id)
             if team_topics is None:
                 continue
             # Enrich team data with assigned topics
             team.data['topics'] = team_topics
             try:
-                results.extend(await self.newsletter_agent.process_team(team, all_info, self._company_info))
+                if self._company_info is None:
+                    results.extend(await self.newsletter_agent.process_team(team, all_info))
+                else:
+                    results.extend(await self.newsletter_agent.process_team(team, all_info, self._company_info))
             except Exception as e:
                 error_message = f"Error processing team {team_id}: {e}"
                 print(error_message)

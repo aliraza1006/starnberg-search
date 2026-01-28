@@ -22,7 +22,7 @@ class TestDisseminationEngineInitialization:
         mock_team_processor = Mock()
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        assert engine.team_info_processor == mock_team_processor
+        assert engine._team_info_processor == mock_team_processor
         assert isinstance(engine.newsletter_agent, NewsletterAgent)
 
     def test_engine_accepts_different_team_processor_types(self):
@@ -31,13 +31,13 @@ class TestDisseminationEngineInitialization:
         mock_processor = Mock()
         mock_processor.get_info_about_all_teams.return_value = []
         engine1 = NewsletterDisseminationEngine(mock_processor)
-        assert engine1.team_info_processor is mock_processor
+        assert engine1._team_info_processor is mock_processor
 
         # Test with MagicMock
         magic_processor = MagicMock()
         magic_processor.get_info_about_all_teams.return_value = []
         engine2 = NewsletterDisseminationEngine(magic_processor)
-        assert engine2.team_info_processor is magic_processor
+        assert engine2._team_info_processor is magic_processor
 
 
 class TestDisseminate:

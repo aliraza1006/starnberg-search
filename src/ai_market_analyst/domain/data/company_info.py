@@ -1,7 +1,9 @@
+from typing import Optional
+
 from pydantic import BaseModel
 
 class CompanyInfo(BaseModel):
-    name: str
+    name: Optional[str] = None
     strategy: str
     
     def to_prompt(self) -> str:
