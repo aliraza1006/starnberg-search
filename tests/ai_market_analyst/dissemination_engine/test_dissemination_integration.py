@@ -57,7 +57,7 @@ class TestIntegration:
 
         # Mock the agent to call _send_out_email and return TeamNewsletter
         async def mock_process_team(team, all_info):
-            await engine.newsletter_agent._send_out_email(
+            await engine._newsletter_agent._send_out_email(
                 subject="Test Newsletter",
                 content="This is a test email",
                 team_id=team.data['team_id']
@@ -68,7 +68,7 @@ class TestIntegration:
                 final_content="Subject: Test Newsletter\n\nThis is a test email"
             )]
 
-        with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
+        with patch.object(engine._newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(info)
 
         # Verify results
@@ -140,7 +140,7 @@ class TestIntegration:
             team_id = team.data['team_id']
             calls_made.append(team_id)
             if team_id in ['alpha-team', 'beta-team']:
-                await engine.newsletter_agent._send_out_email(
+                await engine._newsletter_agent._send_out_email(
                     subject=f"Newsletter for {team_id}",
                     content=f"Content tailored for {team_id}",
                     team_id=team_id
@@ -152,7 +152,7 @@ class TestIntegration:
                 )]
             return []  # No relevant info for gamma-team
 
-        with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
+        with patch.object(engine._newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(info)
 
         # Verify all teams processed
@@ -197,7 +197,7 @@ class TestIntegration:
             team_id = team.data['team_id']
             if 'fail' in team_id:
                 raise Exception(f"Processing failed for {team_id}")
-            await engine.newsletter_agent._send_out_email(
+            await engine._newsletter_agent._send_out_email(
                 subject=f"Newsletter for {team_id}",
                 content="Success content",
                 team_id=team_id
@@ -208,7 +208,7 @@ class TestIntegration:
                 final_content=f"Subject: Newsletter for {team_id}\n\nSuccess content"
             )]
 
-        with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
+        with patch.object(engine._newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(info)
 
         # Should have results from successful teams only
@@ -247,7 +247,7 @@ class TestIntegration:
             assert all_info == []  # Verify empty list is passed
             return []  # No relevant information
 
-        with patch.object(engine.newsletter_agent, 'process_team', side_effect=mock_process_team):
+        with patch.object(engine._newsletter_agent, 'process_team', side_effect=mock_process_team):
             results = await engine.disseminate(empty_info)
 
         assert len(results) == 0

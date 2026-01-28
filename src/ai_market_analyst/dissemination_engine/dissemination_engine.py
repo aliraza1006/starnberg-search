@@ -33,25 +33,26 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
         info_aggregator: InfoAggregator = Provide["info_aggregator"],
         company_info: CompanyInfo = Provide["company_info"],
-        emails_dir: Optional[Path] = None,
+        emails_dir: Optional[str] = Provide["tenant_config.provided.emails_folder_path"],
     ):
         """
         Initialize the newsletter dissemination engine.
 
         Args:
             team_info_processor: Provides access to team information
-            info_aggregator: Provides team info aggregate
-            company_info: Company strategy information
-            emails_dir: Optional path for emails directory
+            emails_dir: Optional path for emails directory (string or Path)
         """
         self._team_info_processor = team_info_processor
+        if isinstance(emails_dir, Provide):
+            emails_dir = None
+        emails_path = Path(emails_dir) if emails_dir else None
+        self._newsletter_agent = NewsletterAgent(emails_dir=emails_path)
         self._info_aggregator = info_aggregator
         self._company_info = company_info
         if isinstance(self._info_aggregator, Provide):
             self._info_aggregator = None
         if isinstance(self._company_info, Provide):
             self._company_info = None
-        self.newsletter_agent = NewsletterAgent(emails_dir=emails_dir)
 
     def _build_topics_by_team(self, team_info_aggregate: TeamInfoAggregate) -> Dict[str, List[str]]:
         """Invert teams_by_topic to get topics_by_team mapping."""
@@ -94,9 +95,9 @@ class NewsletterDisseminationEngine(DisseminationEngine):
             team.data['topics'] = team_topics
             try:
                 if self._company_info is None:
-                    results.extend(await self.newsletter_agent.process_team(team, all_info))
+                    results.extend(await self._newsletter_agent.process_team(team, all_info))
                 else:
-                    results.extend(await self.newsletter_agent.process_team(team, all_info, self._company_info))
+                    results.extend(await self._newsletter_agent.process_team(team, all_info, self._company_info))
             except Exception as e:
                 error_message = f"Error processing team {team_id}: {e}"
                 print(error_message)

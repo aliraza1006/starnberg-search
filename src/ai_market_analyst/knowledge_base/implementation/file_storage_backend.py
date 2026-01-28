@@ -10,7 +10,7 @@ from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem
 
 class FileStorageBackend(StorageBackend):
     @inject
-    def __init__(self, file_path: str = Provide["config.knowledge_base_file_path"]):
+    def __init__(self, file_path: str = Provide["tenant_config.provided.knowledge_base_file_path"]):
         self._file_path = file_path
 
     async def load_all(self) -> List[StoredItem]:

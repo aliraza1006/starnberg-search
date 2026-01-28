@@ -23,7 +23,7 @@ class TestDisseminationEngineInitialization:
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
         assert engine._team_info_processor == mock_team_processor
-        assert isinstance(engine.newsletter_agent, NewsletterAgent)
+        assert isinstance(engine._newsletter_agent, NewsletterAgent)
 
     def test_engine_accepts_different_team_processor_types(self):
         """Test that engine works with various team processor implementations"""
@@ -91,7 +91,7 @@ class TestDisseminate:
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
         # Mock process_team to return a list with one newsletter
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Test Content")]
 
             results = await engine.disseminate(sample_info_to_send)
@@ -104,7 +104,7 @@ class TestDisseminate:
         """Test that disseminate returns List[TeamNewsletter]"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Test Content")]
 
             results = await engine.disseminate(sample_info_to_send)
@@ -118,7 +118,7 @@ class TestDisseminate:
         """Test that ALL information is passed to the agent for each team"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
 
             await engine.disseminate(sample_info_to_send)
@@ -134,7 +134,7 @@ class TestDisseminate:
         """Test that results from multiple teams are combined"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             # Each team returns 2 newsletters
             mock_process.return_value = [
                 TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Newsletter 1 Content"),
@@ -151,7 +151,7 @@ class TestDisseminate:
         """Test that disseminate handles errors without stopping"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             # First team succeeds, second fails
             mock_process.side_effect = [
                 [TeamNewsletter(team_id="backend-team", relevant_info=[], final_content="Success Content")],
@@ -172,7 +172,7 @@ class TestDisseminate:
 
         engine = NewsletterDisseminationEngine(empty_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             results = await engine.disseminate(sample_info_to_send)
 
             # Should return empty list
@@ -187,7 +187,7 @@ class TestDisseminate:
 
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
 
             results = await engine.disseminate(empty_info)
@@ -204,7 +204,7 @@ class TestDisseminate:
         """Test disseminate when all teams fail"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.side_effect = Exception("Agent crashed")
 
             results = await engine.disseminate(sample_info_to_send)
@@ -240,7 +240,7 @@ class TestDisseminate:
 
         engine = NewsletterDisseminationEngine(single_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="solo-team", relevant_info=[], final_content="Solo Newsletter Content")]
 
             results = await engine.disseminate(sample_info_to_send)
@@ -263,7 +263,7 @@ class TestDisseminate:
 
         engine = NewsletterDisseminationEngine(many_teams_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Test Content")]
 
             results = await engine.disseminate(sample_info_to_send)
@@ -276,7 +276,7 @@ class TestDisseminate:
         """Test disseminate when agent returns empty list (no relevant info for team)"""
         engine = NewsletterDisseminationEngine(mock_team_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
 
             results = await engine.disseminate(sample_info_to_send)
@@ -317,7 +317,7 @@ class TestTeamProcessorCompatibility:
 
         engine = NewsletterDisseminationEngine(mock_processor)
 
-        with patch.object(engine.newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
+        with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="interface-team", relevant_info=[], final_content="Test Content")]
 
             results = await engine.disseminate(info)

@@ -1,0 +1,28 @@
+# =============================================================================
+# Tenant Configuration
+# =============================================================================
+# This file defines all tenants for the multi-tenant market analyst system.
+# Copy this file to tenants.yml and customize for your deployment.
+
+# Base directory for tenant data. Each tenant will have a subdirectory here.
+# Default paths for each tenant:
+#   {base_data_dir}/{tenant_id}/teams.yml
+#   {base_data_dir}/{tenant_id}/team_info_aggregate.pkl
+#   {base_data_dir}/{tenant_id}/knowledge_base.json
+#   {base_data_dir}/{tenant_id}/emails/
+base_data_dir: ./data
+
+# Tenant definitions
+tenants:
+  # Simple tenant with default paths
+  workpath:
+    name: Workpath HQ
+    # Override any default paths as needed:
+    team_info_file_path: ${WORKPATH_TEAM_INFO_FILE_PATH}
+    # team_info_aggregate_file_path: ./data/workpath/aggregate.pkl
+    # knowledge_base_file_path: ./data/workpath/kb.json
+    # emails_folder_path: ./data/workpath/emails
+  
+  company_2:
+    name: Company 2
+    team_info_file_path: ${WORKPATH_TEAM_INFO_FILE_PATH}
