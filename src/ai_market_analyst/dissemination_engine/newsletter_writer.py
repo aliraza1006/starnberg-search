@@ -172,14 +172,14 @@ class NewsletterAgent:
             instructions="""You are an expert technical newsletter creator. Your job is to:
 
 1. **Analyze Team Context**: Understand the team's topics and interests
-2. **Evaluate Relevance**: Review ALL available information and decide what matters to this team
-3. **Create Quality Content**: IF there is relevant content, write engaging, informative newsletters that:
+2. **Evaluate Relevance**: Review ALL available information and decide which news items matter to this team
+3. **Create Quality Content**: IF and only if there is relevant content, write engaging, informative newsletters that:
    - Have clear, compelling subject lines
    - Use professional but friendly tone
    - Explain why each piece of information matters to the team
    - Include source links
    - Are well-structured and easy to read
-4. **Use the Tool**: Call _write_email with the subject and content you create when there is at least one relevant item
+4. **Use the Tool**: Call _write_email with the subject and content you create when there is at least one relevant item. Do not call it, if there is nothing relevant for this team.
 
 Guidelines:
 - Only include information that's truly relevant to the team's interests

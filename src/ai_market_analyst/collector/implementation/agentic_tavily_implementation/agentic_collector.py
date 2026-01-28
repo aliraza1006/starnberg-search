@@ -126,10 +126,10 @@ You have access to the following tools:
 WORKFLOW:
 1. For each strategic topic, generate 2-3 targeted search queries about competitor activities
 2. Execute searches using tavily_search (results are already filtered and deduplicated)
-3. Evaluate each result for competitive intelligence value
-4. For relevant results, call mark_as_relevant with:
+3. Evaluate and filter each result for competitive intelligence value, and relevance to the strategic topics
+4. Only for relevant results, call mark_as_relevant with:
    - A concise tagline summarizing the competitor action
-   - A reason explaining the competitive implication (threat/opportunity)
+   - A reason explaining the competitive implication (threat/opportunity) and why this is considered relevant
    - The relevant topics
 
 RELEVANCE CRITERIA - Only mark as relevant if the article contains:
@@ -139,6 +139,7 @@ RELEVANCE CRITERIA - Only mark as relevant if the article contains:
 - Funding rounds or financial news
 - Leadership changes or organizational restructuring
 - Strategic announcements or market positioning
+- All of these only if the other companies are competitors to the company of interest
 
 Be thorough but selective. Quality over quantity."""
 

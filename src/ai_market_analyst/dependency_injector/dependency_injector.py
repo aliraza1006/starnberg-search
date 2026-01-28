@@ -137,7 +137,7 @@ def get_tenant_container(tenant_id: str) -> TenantContainer:
     tenant_config.ensure_directories_exist()
     container = TenantContainer(
         tenant_config=tenant_config,
-        company_info=CompanyInfo(name=tenant_id, strategy=""),
+        company_info=CompanyInfo(name=tenant_config.name, strategy=""),
         expert_input=ExpertInput(guidelines=""),
     )
     
