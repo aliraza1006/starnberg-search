@@ -1,8 +1,10 @@
 from typing import List
-from dependency_injector.wiring import inject, Provide
+
+from dependency_injector.wiring import Provide, inject
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
-from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
+from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
 
 
 class WorkpathTeamProcessor(TeamInfoProcessor):

@@ -5,6 +5,7 @@ Tests the YAML loader's ability to handle Ruby-specific tags from Rails exports.
 """
 import pytest
 import yaml
+
 from ai_market_analyst.team_info_processor.implementation.ruby_compatible_loader import RubyCompatibleLoader
 
 

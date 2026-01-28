@@ -7,12 +7,14 @@ This test suite covers:
 - Error handling: Test edge cases and error scenarios
 """
 from pathlib import Path
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, MagicMock
-from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
-from ai_market_analyst.team_info_processor.implementation.workpath_team_processor import WorkpathTeamProcessor
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
+from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
+from ai_market_analyst.team_info_processor.implementation.workpath_team_processor import WorkpathTeamProcessor
 
 
 class TestWorkpathTeamProcessorUnit:

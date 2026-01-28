@@ -1,13 +1,13 @@
 from datetime import datetime
 from typing import List
-from dependency_injector.wiring import inject, Provide
 
-from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
+from dependency_injector.wiring import Provide, inject
+
 from ai_market_analyst.domain.data.collected_information import CollectedInformation
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
-
-from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem, ItemStatus
+from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
 from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
+from ai_market_analyst.knowledge_base.domain.storage_model import ItemStatus, StoredItem
 from ai_market_analyst.knowledge_base.implementation.deduplicator import Deduplicator
 
 

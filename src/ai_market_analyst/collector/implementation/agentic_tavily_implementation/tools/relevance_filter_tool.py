@@ -1,7 +1,7 @@
-from typing import List
 import logging
+from typing import List
 
-from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
+from ai_market_analyst.domain.data.collected_information import RelevanceLogic, RelevantInfo
 
 
 class RelevantResultTracker:

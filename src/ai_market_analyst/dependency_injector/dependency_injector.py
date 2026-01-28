@@ -1,6 +1,3 @@
-import os
-from pathlib import Path
-from typing import Dict, Optional
 import dotenv
 from dependency_injector import containers, providers
 
@@ -10,14 +7,6 @@ from ai_market_analyst.domain.data.expert_input import ExpertInput
 dotenv.load_dotenv()
 
 from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
-from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
-from ai_market_analyst.domain.interfaces.collector import Collector
-from ai_market_analyst.domain.interfaces.knowledge_base import KnowledgeBase
-from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
-from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
-from ai_market_analyst.knowledge_base.domain.storage_backend import StorageBackend
-from ai_market_analyst.collector.domain.search_client import SearchClient
 from ai_market_analyst.multi_tenant.tenant_config import TenantConfig
 from ai_market_analyst.multi_tenant.tenant_registry import get_tenant_registry
 
@@ -45,6 +34,7 @@ class TenantContainer(containers.DeclarativeContainer):
     config.collector_number_of_days_back.from_env("COLLECTOR_NUMBER_OF_DAYS_BACK", as_=int, default=7)
     config.topic_aggregator_max_batch_size.from_env("TOPIC_AGGREGATOR_MAX_BATCH_SIZE", as_=int, default=30)
     config.topic_aggregator_max_context_tokens.from_env("TOPIC_AGGREGATOR_MAX_CONTEXT_TOKENS", as_=int, default=100000)
+    config.collector_relevance_threshold.from_env("COLLECTOR_RELEVANCE_THRESHOLD", as_=float, default=75.0)
 
     # --- Team Info Processor (tenant-specific paths) ---
     workpath_team_parser = providers.Singleton(
@@ -139,7 +129,8 @@ def get_tenant_container(tenant_id: str) -> TenantContainer:
         tenant_config=tenant_config,
         company_info=CompanyInfo(name=tenant_config.name, strategy=""),
         expert_input=ExpertInput(guidelines="""
-Look specifically for competitors, and check in addition to google searches on their websites, specifically their blog posts, and through their linkedin posts. Be thorough!
+Look specifically for competitors, and check in addition to google searches on their websites, specifically their blog posts, 
+and through their linkedin posts. Be thorough!
 Competitors:
 - Quantive (acquired by WorkBoard)
 - WorkBoard

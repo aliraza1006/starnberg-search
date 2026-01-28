@@ -4,14 +4,16 @@ Tests for the NewsletterDisseminationEngine orchestrator.
 Tests cover initialization, team processing orchestration, and error handling.
 """
 
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, MagicMock, patch, AsyncMock
+
+from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
+from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
+from ai_market_analyst.domain.data.collected_information import RelevanceLogic, RelevantInfo
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
-from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
-from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
-from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
 
 def create_mock_info_aggregator(teams_by_topic: dict):

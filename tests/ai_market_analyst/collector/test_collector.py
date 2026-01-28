@@ -11,21 +11,21 @@ Run with: pytest tests/ai_market_analyst/collector/test_collector.py -v -m agent
 Skip with: pytest -m "not agent"
 """
 
-import pytest
 import os
 
-from ai_market_analyst.domain.data.topic import Topic
-from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
-from ai_market_analyst.domain.data.company_info import CompanyInfo
+import pytest
 
 from ai_market_analyst.collector import (
-    TavilySearchClient,
-    SourceFilter,
+    CollectorImpl,
     QueryGenerator,
     RelevanceEvaluator,
-    CollectorImpl,
     SearchResult,
+    SourceFilter,
+    TavilySearchClient,
 )
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.data.topic import Topic
 
 
 def has_tavily_credentials():

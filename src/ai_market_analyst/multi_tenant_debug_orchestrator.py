@@ -1,10 +1,11 @@
-import dotenv
-import logging
-from typing import Optional, Dict, Any
 import asyncio
 import json
-from concurrent.futures import ProcessPoolExecutor
+import logging
 import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from typing import Any, Dict, Optional
+
+import dotenv
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,7 @@ def main():
     dotenv.load_dotenv()
     
     import argparse
+
     from ai_market_analyst.multi_tenant.tenant_registry import get_tenant_registry
     
     parser = argparse.ArgumentParser(description="Multi-tenant Market Analyst Pipeline")

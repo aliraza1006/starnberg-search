@@ -4,12 +4,13 @@ Tests for the NewsletterAgent class.
 Tests cover prompt preparation, agent creation, and team processing.
 """
 
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, patch, AsyncMock
-from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
-from ai_market_analyst.domain.data.team_info import TeamInfo
-from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
+
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
+from ai_market_analyst.domain.data.collected_information import RelevanceLogic, RelevantInfo
+from ai_market_analyst.domain.data.team_info import TeamInfo
 
 
 class TestNewsletterAgentInitialization:

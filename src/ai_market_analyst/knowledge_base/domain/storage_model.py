@@ -1,6 +1,7 @@
-from enum import Enum
 from datetime import datetime
+from enum import Enum
 from typing import Optional
+
 from pydantic import BaseModel
 
 from ai_market_analyst.domain.data.collected_information import RelevantInfo

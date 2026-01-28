@@ -3,12 +3,13 @@ Unit tests for QueryGenerator using mock agent factory.
 
 These tests demonstrate how to inject a mock agent for testing without making real LLM calls.
 """
-import pytest
 from typing import Optional
 
+import pytest
+
 from ai_market_analyst.collector import QueryGenerator
-from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.topic import Topic
 
 
 class MockAgentResponse:
