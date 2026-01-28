@@ -33,7 +33,7 @@ class NewsletterDisseminationEngine(DisseminationEngine):
         team_info_processor: TeamInfoProcessor = Provide["team_info_processor"],
         info_aggregator: InfoAggregator = Provide["info_aggregator"],
         company_info: CompanyInfo = Provide["company_info"],
-        emails_dir: Optional[str] = Provide["tenant_config.emails_folder_path"],
+        emails_dir: Optional[str] = Provide["tenant_config.provided.emails_folder_path"],
     ):
         """
         Initialize the newsletter dissemination engine.
@@ -43,6 +43,8 @@ class NewsletterDisseminationEngine(DisseminationEngine):
             emails_dir: Optional path for emails directory (string or Path)
         """
         self._team_info_processor = team_info_processor
+        if isinstance(emails_dir, Provide):
+            emails_dir = None
         emails_path = Path(emails_dir) if emails_dir else None
         self._newsletter_agent = NewsletterAgent(emails_dir=emails_path)
         self._info_aggregator = info_aggregator

@@ -9,7 +9,7 @@ from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTe
 
 class PickleTeamInfoAggregateRepository(TeamInfoAggregateRepository):
     @inject
-    def __init__(self, file_path: str = Provide["config.team_info_aggregate_file_path"]):
+    def __init__(self, file_path: str = Provide["tenant_config.provided.team_info_aggregate_file_path"]):
         self.file_path = Path(file_path)
         
     async def save(self, aggregate: InternalTeamInfoAggregate) -> None:

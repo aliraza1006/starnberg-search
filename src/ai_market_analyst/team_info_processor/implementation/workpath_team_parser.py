@@ -12,7 +12,7 @@ class WorkpathTeamParser(TeamDataParser):
     _required_fields = ("id", "lead_id", "name", "parents")
 
     @inject
-    def __init__(self, yaml_file_path: str = Provide["config.team_info_file_path"]):
+    def __init__(self, yaml_file_path: str = Provide["tenant_config.provided.team_info_file_path"]):
         self.yaml_file_path = yaml_file_path
 
     def parse(self) -> List[TeamInfo]:
