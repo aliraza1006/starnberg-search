@@ -22,7 +22,3 @@ tenants:
     # team_info_aggregate_file_path: ./data/workpath/aggregate.pkl
     # knowledge_base_file_path: ./data/workpath/kb.json
     # emails_folder_path: ./data/workpath/emails
-  
-  company_2:
-    name: Company 2
-    team_info_file_path: ${WORKPATH_TEAM_INFO_FILE_PATH}

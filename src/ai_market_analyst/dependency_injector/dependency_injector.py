@@ -138,7 +138,25 @@ def get_tenant_container(tenant_id: str) -> TenantContainer:
     container = TenantContainer(
         tenant_config=tenant_config,
         company_info=CompanyInfo(name=tenant_config.name, strategy=""),
-        expert_input=ExpertInput(guidelines=""),
+        expert_input=ExpertInput(guidelines="""
+Look specifically for competitors, and check in addition to google searches on their websites, specifically their blog posts, and through their linkedin posts. Be thorough!
+Competitors:
+- Quantive (acquired by WorkBoard)
+- WorkBoard
+- Betterworks
+- Microsoft Viva Goals
+- Mooncamp
+- Perdoo
+- Profit.co
+- Weekdone
+- Lattice
+- Leapsome
+- 15Five
+- Asana
+- Monday.com
+- ClickUp
+"""
+        ),
     )
     
     return container
