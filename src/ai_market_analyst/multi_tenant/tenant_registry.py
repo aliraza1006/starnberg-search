@@ -1,12 +1,11 @@
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
 import yaml
 
 from ai_market_analyst.multi_tenant.tenant_config import TenantConfig
-
 
 DEFAULT_CONFIG_PATH = "./tenants.yml"
 

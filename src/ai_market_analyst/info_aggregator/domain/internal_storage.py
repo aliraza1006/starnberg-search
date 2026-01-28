@@ -1,9 +1,10 @@
-from pydantic import BaseModel
-from typing import List, Dict
+from typing import Dict, List
 
-from ai_market_analyst.domain.data.topic import Topic
+from pydantic import BaseModel
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.data.topic import Topic
 
 
 class InternalTeamInfoAggregate(BaseModel):

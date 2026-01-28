@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
+from typing import List
 
 from ai_market_analyst.domain.data.team_info import TeamInfo
-from typing import List
+
 
 class TeamInfoProcessor(ABC):
     @abstractmethod

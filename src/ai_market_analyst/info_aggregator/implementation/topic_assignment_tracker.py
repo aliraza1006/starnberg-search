@@ -1,6 +1,8 @@
-from typing import Dict, List
 import logging
+from typing import Dict, List
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
+
 
 class TopicAssignmentTracker:
     def __init__(self, team_id_to_team: Dict[str, TeamInfo]):

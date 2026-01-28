@@ -1,11 +1,13 @@
-from dependency_injector.wiring import Provide
 import logging
-import dotenv
 from time import sleep
+
+import dotenv
+from dependency_injector.wiring import Provide
 
 dotenv.load_dotenv()
 
-from ai_market_analyst.domain.interfaces import TeamInfoProcessor, InfoAggregator, Collector, KnowledgeBase, DisseminationEngine
+from ai_market_analyst.domain.interfaces import Collector, DisseminationEngine, InfoAggregator, KnowledgeBase, TeamInfoProcessor
+
 
 async def run_in_process(
     interactive: bool = False,
@@ -26,7 +28,7 @@ async def run_in_process(
     logger.info(f"Starting Market Analyst Pipeline for Tenant: {tenant_id}")
     logger.info("=" * 80)
     
-    logger.info(f"\n[STEP 1/5] Processing Team Information...")
+    logger.info("\n[STEP 1/5] Processing Team Information...")
     team_info_list = await team_info_processor.get_info_about_all_teams()
     logger.info(f"✓ Retrieved information for {len(team_info_list)} teams")
     
@@ -36,9 +38,9 @@ async def run_in_process(
         logger.info("\nPaused for 2 seconds to continue to Step 2 (Info Aggregation)...")
         sleep(2)
     
-    logger.info(f"\n[STEP 2/5] Aggregating Team Information...")
+    logger.info("\n[STEP 2/5] Aggregating Team Information...")
     team_info_aggregate = await info_aggregator.get_team_info_aggregate()
-    logger.info(f"✓ Team info aggregate created")
+    logger.info("✓ Team info aggregate created")
     
     if interactive:
         input("\n⏸️  Press Enter to continue to Step 3 (Information Collection)...")
@@ -46,7 +48,7 @@ async def run_in_process(
         logger.info("\nPaused for 2 seconds to continue to Step 3 (Information Collection)...")
         sleep(2)
     
-    logger.info(f"\n[STEP 3/5] Collecting Market Information...")
+    logger.info("\n[STEP 3/5] Collecting Market Information...")
     collected_information = await collector.collect(
         team_info_aggregate=team_info_aggregate
     )
@@ -58,7 +60,7 @@ async def run_in_process(
         logger.info("\nPaused for 2 seconds to continue to Step 4 (Knowledge Base Storage)...")
         sleep(2)
     
-    logger.info(f"\n[STEP 4/5] Storing and Retrieving from Knowledge Base...")
+    logger.info("\n[STEP 4/5] Storing and Retrieving from Knowledge Base...")
     await knowledge_base.add_information(collected_information)
     info_to_be_sent_out = await knowledge_base.get_info_to_be_sent_out()
     logger.info(f"✓ Retrieved {len(info_to_be_sent_out.information)} items to disseminate")
@@ -69,7 +71,7 @@ async def run_in_process(
         logger.info("\nPaused for 2 seconds to continue to Step 5 (Dissemination)...")
         sleep(2)
     
-    logger.info(f"\n[STEP 5/5] Disseminating Information...")
+    logger.info("\n[STEP 5/5] Disseminating Information...")
     newsletters = await dissemination_engine.disseminate(info_to_be_sent_out)
     logger.info(f"✓ Generated {len(newsletters)} newsletters")
     

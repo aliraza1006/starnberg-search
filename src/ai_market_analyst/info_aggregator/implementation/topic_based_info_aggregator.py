@@ -1,17 +1,20 @@
-from agno.agent import Agent, RunOutput
-from agno.models.azure.openai_chat import AzureOpenAI
-from typing import List, Dict, Callable, Optional
 import json
 import logging
-from dependency_injector.wiring import inject, Provide
+from typing import Callable, Dict, List, Optional
+
+from agno.agent import Agent, RunOutput
+from agno.models.azure.openai_chat import AzureOpenAI
+from dependency_injector.wiring import Provide, inject
+
+from ai_market_analyst.domain.data.team_info import TeamInfo
+from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
-from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
-from ai_market_analyst.domain.data.team_info import TeamInfo
-from ai_market_analyst.domain.data.topic import Topic
-from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
+from ai_market_analyst.info_aggregator.domain.team_info_aggregate_repository import TeamInfoAggregateRepository
 from ai_market_analyst.info_aggregator.implementation.topic_assignment_tracker import TopicAssignmentTracker
+
 
 class TopicBasedInfoAggregator(InfoAggregator):
     CHARS_PER_TOKEN_ESTIMATE = 4
