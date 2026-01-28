@@ -42,19 +42,33 @@ class ApifyLinkedInPostSource(LinkedInPostSource):
         if not company_urls:
             return []
 
+        if self._http_client is not None:
+            return await self._fetch_posts_with_client(
+                self._http_client, company_urls, scrape_until, limit_per_source, deep_scrape
+            )
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            return await self._fetch_posts_with_client(
+                client, company_urls, scrape_until, limit_per_source, deep_scrape
+            )
+
+    async def _fetch_posts_with_client(
+        self,
+        client: HttpClient,
+        company_urls: List[str],
+        scrape_until: Optional[datetime],
+        limit_per_source: Optional[int],
+        deep_scrape: bool,
+    ) -> List[LinkedInPost]:
         run_id = await self._start_actor_run(
-            urls=company_urls,
-            scrape_until=scrape_until,
-            limit_per_source=limit_per_source,
-            deep_scrape=deep_scrape,
+            client, company_urls, scrape_until, limit_per_source, deep_scrape
         )
-
-        await self._wait_for_run(run_id)
-
-        return await self._fetch_dataset_items(run_id)
+        await self._wait_for_run(client, run_id)
+        return await self._fetch_dataset_items(client, run_id)
 
     async def _start_actor_run(
         self,
+        client: HttpClient,
         urls: List[str],
         scrape_until: Optional[datetime],
         limit_per_source: Optional[int],
@@ -73,52 +87,37 @@ class ApifyLinkedInPostSource(LinkedInPostSource):
         url = f"{self.BASE_URL}/acts/{self._actor_id}/runs"
         headers = {"Authorization": f"Bearer {self._api_token}", "Content-Type": "application/json"}
 
-        client = self._http_client or httpx.AsyncClient()
-        try:
-            response = await client.post(url, json=input_payload, headers=headers)
-            response.raise_for_status()
-            data = response.json()
-            return data["data"]["id"]
-        finally:
-            if self._http_client is None:
-                await client.aclose()
+        response = await client.post(url, json=input_payload, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+        return data["data"]["id"]
 
-    async def _wait_for_run(self, run_id: str) -> None:
+    async def _wait_for_run(self, client: HttpClient, run_id: str) -> None:
         import asyncio
 
         url = f"{self.BASE_URL}/actor-runs/{run_id}"
         headers = {"Authorization": f"Bearer {self._api_token}"}
 
-        client = self._http_client or httpx.AsyncClient()
-        try:
-            for _ in range(self._max_poll_attempts):
-                response = await client.get(url, headers=headers)
-                response.raise_for_status()
-                data = response.json()
-                status = data["data"]["status"]
-                if status in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
-                    if status != "SUCCEEDED":
-                        raise RuntimeError(f"Apify actor run failed with status: {status}")
-                    return
-                await asyncio.sleep(self._poll_interval)
-            raise TimeoutError("Apify actor run did not complete in time")
-        finally:
-            if self._http_client is None:
-                await client.aclose()
+        for _ in range(self._max_poll_attempts):
+            response = await client.get(url, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+            status = data["data"]["status"]
+            if status in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
+                if status != "SUCCEEDED":
+                    raise RuntimeError(f"Apify actor run failed with status: {status}")
+                return
+            await asyncio.sleep(self._poll_interval)
+        raise TimeoutError("Apify actor run did not complete in time")
 
-    async def _fetch_dataset_items(self, run_id: str) -> List[LinkedInPost]:
+    async def _fetch_dataset_items(self, client: HttpClient, run_id: str) -> List[LinkedInPost]:
         url = f"{self.BASE_URL}/actor-runs/{run_id}/dataset/items"
         headers = {"Authorization": f"Bearer {self._api_token}"}
 
-        client = self._http_client or httpx.AsyncClient()
-        try:
-            response = await client.get(url, headers=headers)
-            response.raise_for_status()
-            items = response.json()
-            return [self._parse_item(item) for item in items if item]
-        finally:
-            if self._http_client is None:
-                await client.aclose()
+        response = await client.get(url, headers=headers)
+        response.raise_for_status()
+        items = response.json()
+        return [self._parse_item(item) for item in items if item]
 
     def _parse_item(self, item: Dict[str, Any]) -> LinkedInPost:
         published_at = None
