@@ -16,6 +16,15 @@ from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterA
 from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
 
+def create_mock_info_aggregator(teams_by_topic: dict):
+    """Helper to create a mock info_aggregator with given teams_by_topic mapping."""
+    mock_aggregator = Mock()
+    mock_aggregate = Mock()
+    mock_aggregate.teams_by_topic = teams_by_topic
+    mock_aggregator.get_team_info_aggregate = AsyncMock(return_value=mock_aggregate)
+    return mock_aggregator
+
+
 @pytest.fixture
 def emails_dir(tmp_path):
     """Provide a temporary emails directory for tests"""
@@ -46,24 +55,27 @@ class TestIntegration:
         team_processor = Mock()
         team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'test-team',
-                'topics': ['Testing'],
-                'interests': ['Quality']
+                'id': 'test-team',
+                'lead_id': 'lead-test',
+                'name': 'Test Team',
+                'parents': [],
+                'description': 'Test team'
             })
         ])
+        info_aggregator = create_mock_info_aggregator({'Testing': ['test-team']})
 
         # Create engine
-        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
+        engine = NewsletterDisseminationEngine(team_processor, info_aggregator=info_aggregator, emails_dir=emails_dir)
 
         # Mock the agent to call _send_out_email and return TeamNewsletter
         async def mock_process_team(team, all_info):
             await engine._newsletter_agent._send_out_email(
                 subject="Test Newsletter",
                 content="This is a test email",
-                team_id=team.data['team_id']
+                team_id=team.data['id']
             )
             return [TeamNewsletter(
-                team_id=team.data['team_id'],
+                team_id=team.data['id'],
                 relevant_info=all_info,
                 final_content="Subject: Test Newsletter\n\nThis is a test email"
             )]
@@ -115,29 +127,40 @@ class TestIntegration:
         team_processor = Mock()
         team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'alpha-team',
-                'topics': ['Python'],
-                'interests': ['Backend']
+                'id': 'alpha-team',
+                'lead_id': 'lead-alpha',
+                'name': 'Alpha Team',
+                'parents': [],
+                'description': 'Alpha team'
             }),
             TeamInfo(data={
-                'team_id': 'beta-team',
-                'topics': ['React'],
-                'interests': ['Frontend']
+                'id': 'beta-team',
+                'lead_id': 'lead-beta',
+                'name': 'Beta Team',
+                'parents': [],
+                'description': 'Beta team'
             }),
             TeamInfo(data={
-                'team_id': 'gamma-team',
-                'topics': ['DevOps'],
-                'interests': ['Infrastructure']
+                'id': 'gamma-team',
+                'lead_id': 'lead-gamma',
+                'name': 'Gamma Team',
+                'parents': [],
+                'description': 'Gamma team'
             })
         ])
+        info_aggregator = create_mock_info_aggregator({
+            'Python': ['alpha-team'],
+            'React': ['beta-team'],
+            'DevOps': ['gamma-team']
+        })
 
-        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
+        engine = NewsletterDisseminationEngine(team_processor, info_aggregator=info_aggregator, emails_dir=emails_dir)
 
         # Track calls and create emails only for relevant teams
         calls_made = []
 
         async def mock_process_team(team, all_info):
-            team_id = team.data['team_id']
+            team_id = team.data['id']
             calls_made.append(team_id)
             if team_id in ['alpha-team', 'beta-team']:
                 await engine._newsletter_agent._send_out_email(
@@ -186,15 +209,16 @@ class TestIntegration:
 
         team_processor = Mock()
         team_processor.get_info_about_all_teams = AsyncMock(return_value=[
-            TeamInfo(data={'team_id': 'success-team', 'topics': [], 'interests': []}),
-            TeamInfo(data={'team_id': 'fail-team', 'topics': [], 'interests': []}),
-            TeamInfo(data={'team_id': 'success2-team', 'topics': [], 'interests': []})
+            TeamInfo(data={'id': 'success-team', 'lead_id': 'lead-s1', 'name': 'Success Team', 'parents': [], 'description': 'Success team'}),
+            TeamInfo(data={'id': 'fail-team', 'lead_id': 'lead-f', 'name': 'Fail Team', 'parents': [], 'description': 'Fail team'}),
+            TeamInfo(data={'id': 'success2-team', 'lead_id': 'lead-s2', 'name': 'Success2 Team', 'parents': [], 'description': 'Success2 team'})
         ])
+        info_aggregator = create_mock_info_aggregator({'Testing': ['success-team', 'fail-team', 'success2-team']})
 
-        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
+        engine = NewsletterDisseminationEngine(team_processor, info_aggregator=info_aggregator, emails_dir=emails_dir)
 
         async def mock_process_team(team, all_info):
-            team_id = team.data['team_id']
+            team_id = team.data['id']
             if 'fail' in team_id:
                 raise Exception(f"Processing failed for {team_id}")
             await engine._newsletter_agent._send_out_email(
@@ -235,13 +259,16 @@ class TestIntegration:
         team_processor = Mock()
         team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'lonely-team',
-                'topics': ['Python'],
-                'interests': ['Learning']
+                'id': 'lonely-team',
+                'lead_id': 'lead-lonely',
+                'name': 'Lonely Team',
+                'parents': [],
+                'description': 'Lonely team'
             })
         ])
+        info_aggregator = create_mock_info_aggregator({'Python': ['lonely-team']})
 
-        engine = NewsletterDisseminationEngine(team_processor, emails_dir=emails_dir)
+        engine = NewsletterDisseminationEngine(team_processor, info_aggregator=info_aggregator, emails_dir=emails_dir)
 
         async def mock_process_team(team, all_info):
             assert all_info == []  # Verify empty list is passed
@@ -268,9 +295,11 @@ class TestAgentToolIntegration:
         agent = NewsletterAgent(emails_dir=emails_dir)
 
         team = TeamInfo(data={
-            'team_id': 'tool-test-team',
-            'topics': ['Testing'],
-            'interests': ['Tools']
+            'id': 'tool-test-team',
+            'lead_id': 'lead-tool',
+            'name': 'Tool Test Team',
+            'parents': [],
+            'description': 'Tool test team'
         })
 
         # Directly test the _send_out_email method

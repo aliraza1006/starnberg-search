@@ -14,6 +14,15 @@ from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterA
 from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
 
+def create_mock_info_aggregator(teams_by_topic: dict):
+    """Helper to create a mock info_aggregator with given teams_by_topic mapping."""
+    mock_aggregator = Mock()
+    mock_aggregate = Mock()
+    mock_aggregate.teams_by_topic = teams_by_topic
+    mock_aggregator.get_team_info_aggregate = AsyncMock(return_value=mock_aggregate)
+    return mock_aggregator
+
+
 class TestDisseminationEngineInitialization:
     """Test NewsletterDisseminationEngine initialization"""
 
@@ -73,22 +82,36 @@ class TestDisseminate:
         processor = Mock()
         processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'backend-team',
-                'topics': ['Python', 'Databases'],
-                'interests': ['Performance']
+                'id': 'backend-team',
+                'lead_id': 'lead-1',
+                'name': 'Backend Team',
+                'parents': [],
+                'description': 'Backend development team'
             }),
             TeamInfo(data={
-                'team_id': 'frontend-team',
-                'topics': ['React', 'TypeScript'],
-                'interests': ['UI/UX']
+                'id': 'frontend-team',
+                'lead_id': 'lead-2',
+                'name': 'Frontend Team',
+                'parents': [],
+                'description': 'Frontend development team'
             })
         ])
         return processor
 
+    @pytest.fixture
+    def mock_info_aggregator(self):
+        """Create a mock info_aggregator that provides topics for teams"""
+        return create_mock_info_aggregator({
+            'Python': ['backend-team'],
+            'Databases': ['backend-team'],
+            'React': ['frontend-team'],
+            'TypeScript': ['frontend-team']
+        })
+
     @pytest.mark.asyncio
-    async def test_disseminate_processes_all_teams(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_processes_all_teams(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test that disseminate processes all teams"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         # Mock process_team to return a list with one newsletter
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
@@ -100,9 +123,9 @@ class TestDisseminate:
             assert mock_process.call_count == 2
 
     @pytest.mark.asyncio
-    async def test_disseminate_returns_list_of_newsletters(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_returns_list_of_newsletters(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test that disseminate returns List[TeamNewsletter]"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Test Content")]
@@ -114,9 +137,9 @@ class TestDisseminate:
                 assert isinstance(result, TeamNewsletter)
 
     @pytest.mark.asyncio
-    async def test_disseminate_passes_all_info_to_agent(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_passes_all_info_to_agent(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test that ALL information is passed to the agent for each team"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
@@ -130,9 +153,9 @@ class TestDisseminate:
                 assert len(all_info) == 2  # All info items passed
 
     @pytest.mark.asyncio
-    async def test_disseminate_extends_results(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_extends_results(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test that results from multiple teams are combined"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             # Each team returns 2 newsletters
@@ -147,9 +170,9 @@ class TestDisseminate:
             assert len(results) == 4
 
     @pytest.mark.asyncio
-    async def test_disseminate_handles_errors_gracefully(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_handles_errors_gracefully(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test that disseminate handles errors without stopping"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             # First team succeeds, second fails
@@ -181,11 +204,11 @@ class TestDisseminate:
             mock_process.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_disseminate_with_empty_info_list(self, mock_team_processor):
+    async def test_disseminate_with_empty_info_list(self, mock_team_processor, mock_info_aggregator):
         """Test disseminate when no information is available"""
         empty_info = InfoToBeSentOut(information=[])
 
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
@@ -200,9 +223,9 @@ class TestDisseminate:
                 assert all_info == []
 
     @pytest.mark.asyncio
-    async def test_disseminate_all_teams_fail(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_all_teams_fail(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test disseminate when all teams fail"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.side_effect = Exception("Agent crashed")
@@ -232,13 +255,16 @@ class TestDisseminate:
         single_team_processor = Mock()
         single_team_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'solo-team',
-                'topics': ['Solo'],
-                'interests': ['Independence']
+                'id': 'solo-team',
+                'lead_id': 'lead-solo',
+                'name': 'Solo Team',
+                'parents': [],
+                'description': 'Solo team'
             })
         ])
+        solo_info_aggregator = create_mock_info_aggregator({'Solo': ['solo-team']})
 
-        engine = NewsletterDisseminationEngine(single_team_processor)
+        engine = NewsletterDisseminationEngine(single_team_processor, info_aggregator=solo_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="solo-team", relevant_info=[], final_content="Solo Newsletter Content")]
@@ -254,14 +280,19 @@ class TestDisseminate:
         many_teams_processor = Mock()
         many_teams_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': f'team-{i}',
-                'topics': [f'Topic{i}'],
-                'interests': [f'Interest{i}']
+                'id': f'team-{i}',
+                'lead_id': f'lead-{i}',
+                'name': f'Team {i}',
+                'parents': [],
+                'description': f'Team {i} description'
             })
             for i in range(50)
         ])
+        # Create topics mapping for all 50 teams
+        many_teams_by_topic = {f'Topic{i}': [f'team-{i}'] for i in range(50)}
+        many_info_aggregator = create_mock_info_aggregator(many_teams_by_topic)
 
-        engine = NewsletterDisseminationEngine(many_teams_processor)
+        engine = NewsletterDisseminationEngine(many_teams_processor, info_aggregator=many_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="test-team", relevant_info=[], final_content="Test Content")]
@@ -272,9 +303,9 @@ class TestDisseminate:
             assert mock_process.call_count == 50
 
     @pytest.mark.asyncio
-    async def test_disseminate_when_agent_returns_empty_list(self, sample_info_to_send, mock_team_processor):
+    async def test_disseminate_when_agent_returns_empty_list(self, sample_info_to_send, mock_team_processor, mock_info_aggregator):
         """Test disseminate when agent returns empty list (no relevant info for team)"""
-        engine = NewsletterDisseminationEngine(mock_team_processor)
+        engine = NewsletterDisseminationEngine(mock_team_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = []
@@ -296,11 +327,14 @@ class TestTeamProcessorCompatibility:
         mock_processor = Mock(spec=['get_info_about_all_teams'])
         mock_processor.get_info_about_all_teams = AsyncMock(return_value=[
             TeamInfo(data={
-                'team_id': 'interface-team',
-                'topics': ['Python'],
-                'interests': ['Testing']
+                'id': 'interface-team',
+                'lead_id': 'lead-interface',
+                'name': 'Interface Team',
+                'parents': [],
+                'description': 'Interface team'
             })
         ])
+        mock_info_aggregator = create_mock_info_aggregator({'Python': ['interface-team']})
 
         info = InfoToBeSentOut(
             information=[
@@ -315,7 +349,7 @@ class TestTeamProcessorCompatibility:
             ]
         )
 
-        engine = NewsletterDisseminationEngine(mock_processor)
+        engine = NewsletterDisseminationEngine(mock_processor, info_aggregator=mock_info_aggregator)
 
         with patch.object(engine._newsletter_agent, 'process_team', new_callable=AsyncMock) as mock_process:
             mock_process.return_value = [TeamNewsletter(team_id="interface-team", relevant_info=[], final_content="Test Content")]
@@ -331,6 +365,7 @@ class TestTeamProcessorCompatibility:
         """Test that engine requires get_info_about_all_teams() method"""
         # Create mock without the required method
         mock_processor = Mock(spec=['some_other_method'])
+        mock_info_aggregator = create_mock_info_aggregator({'Python': ['some-team']})
 
         info = InfoToBeSentOut(
             information=[
@@ -345,7 +380,7 @@ class TestTeamProcessorCompatibility:
             ]
         )
 
-        engine = NewsletterDisseminationEngine(mock_processor)
+        engine = NewsletterDisseminationEngine(mock_processor, info_aggregator=mock_info_aggregator)
 
         # Should raise AttributeError when trying to call missing method
         with pytest.raises(AttributeError):
@@ -353,16 +388,17 @@ class TestTeamProcessorCompatibility:
 
     def test_team_info_structure_compatibility(self):
         """Test that TeamInfo structure matches what the engine expects"""
-        # This is the structure from team-info-processor branch
         team = TeamInfo(data={
-            'team_id': 'test-team',
-            'topics': ['Python', 'API Design'],
-            'interests': ['Performance', 'Security']
+            'id': 'test-team',
+            'lead_id': 'lead-test',
+            'name': 'Test Team',
+            'parents': ['parent-1'],
+            'description': 'A test team'
         })
 
         # Engine expects to access these fields
-        assert team.data.get('team_id') == 'test-team'
-        assert 'topics' in team.data
-        assert 'interests' in team.data
-        assert isinstance(team.data['topics'], list)
-        assert isinstance(team.data['interests'], list)
+        assert team.data.get('id') == 'test-team'
+        assert team.data.get('lead_id') == 'lead-test'
+        assert team.data.get('name') == 'Test Team'
+        assert isinstance(team.data['parents'], list)
+        assert team.data.get('description') == 'A test team'

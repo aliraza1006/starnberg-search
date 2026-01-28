@@ -86,8 +86,8 @@ class NewsletterDisseminationEngine(DisseminationEngine):
             # Skip if team_ids filter is provided and this team isn't in it
             if team_ids_to_disseminate is not None and team_id not in team_ids_to_disseminate:
                 continue
-            team_topics = team.data.get('topics')
-            if team_topics is None and topics_by_team is not None:
+            team_topics = None
+            if topics_by_team is not None:
                 team_topics = topics_by_team.get(team_id)
             if team_topics is None:
                 continue
