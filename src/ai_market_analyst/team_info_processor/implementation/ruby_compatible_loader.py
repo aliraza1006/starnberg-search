@@ -3,16 +3,28 @@ import yaml
 
 class RubyCompatibleLoader(yaml.SafeLoader):
     """YAML loader that handles Ruby-specific tags from Rails exports.
-    
+
     Ruby/Rails exports YAML with custom tags like:
     - !ruby/object:ActiveSupport::TimeWithZone
     - !ruby/object:ActiveSupport::TimeZone
     - !ruby/hash:HashWithIndifferentAccess
-    
+
     This loader registers a handler for all !ruby/ prefixed tags,
     extracting useful values instead of crashing.
+
+    Also handles undefined aliases (e.g., *1 without &1) that occur
+    when Ruby exports partial YAML with shared object references.
     """
-    pass
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):
+            event = self.get_event()
+            anchor = event.anchor
+            if anchor not in self.anchors:
+                # Return None for undefined aliases instead of raising an error
+                return yaml.ScalarNode(tag='tag:yaml.org,2002:null', value='')
+            return self.anchors[anchor]
+        return super().compose_node(parent, index)
 
 
 def _construct_ruby_object(loader: yaml.SafeLoader, tag_suffix: str, node: yaml.Node):

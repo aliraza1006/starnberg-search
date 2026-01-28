@@ -101,6 +101,15 @@ if __name__ == "__main__":
 
     dotenv.load_dotenv()
 
+    # Create company info with default value
+    company_info = CompanyInfo(
+        name="Siemens Energy Grid Technology",
+        strategy="Leading the energy transition through innovative solutions in power generation, transmission, and distribution"
+    )
+
+    # Override container's company_info before wiring
+    container.company_info.override(company_info)
+
     # Wire the container to all ai_market_analyst packages
     # This automatically wires all modules that use @inject decorator
     container.wire(
@@ -110,4 +119,4 @@ if __name__ == "__main__":
 
     # Dependencies are automatically injected via the container
     orchestrator = DebugOrchestrator()
-    asyncio.run(orchestrator.run())
+    asyncio.run(orchestrator.run(company_info=company_info))

@@ -9,6 +9,8 @@ import yaml
 class WorkpathTeamParser(TeamDataParser):
     """Reads YAML files with team data from Workpath format"""
 
+    _required_fields = ("id", "lead_id", "name", "parents")
+
     @inject
     def __init__(self, yaml_file_path: str = Provide["config.team_info_file_path"]):
         self.yaml_file_path = yaml_file_path
@@ -31,8 +33,15 @@ class WorkpathTeamParser(TeamDataParser):
         for team_key, team_data in data.items():
             if team_data is None:
                 continue
+            if not isinstance(team_data, dict):
+                raise TypeError(f"Team data for '{team_key}' must be a mapping")
 
-            
+            missing_fields = [field for field in self._required_fields if field not in team_data]
+            if missing_fields:
+                raise KeyError(f"Missing required fields for '{team_key}': {', '.join(missing_fields)}")
+
+            if "description" not in team_data:
+                team_data["description"] = None
 
             teams.append(TeamInfo(data=team_data))
 
