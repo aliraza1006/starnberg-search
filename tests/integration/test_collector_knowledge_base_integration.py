@@ -23,6 +23,7 @@ from ai_market_analyst.collector import (
     TavilySearchClient,
 )
 from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.data.topic import Topic
 from ai_market_analyst.knowledge_base import (
@@ -61,6 +62,9 @@ async def test_collector_knowledge_base_integration():
 
         # === Setup Collector ===
         deployment_name = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME", "gpt-4o-mini")
+        company_info = CompanyInfo(
+            strategy="We are an AI company competing with OpenAI and Anthropic in the LLM space"
+        )
         collector = CollectorImpl(
             search_client=TavilySearchClient(),
             query_generator=QueryGenerator(
@@ -72,6 +76,10 @@ async def test_collector_knowledge_base_integration():
                 azure_openai_model_id=deployment_name
             ),
             max_results_per_query=3,
+            company_info=company_info,
+            expert_input=ExpertInput(
+                guidelines=""
+            )
         )
 
         # === Setup Knowledge Base ===
@@ -85,13 +93,9 @@ async def test_collector_knowledge_base_integration():
             topics=[Topic(name="OpenAI and Anthropic competitor news")],
             teams_by_topic={"OpenAI and Anthropic competitor news": ["team-1"]},
         )
-        company_info = CompanyInfo(
-            strategy="We are an AI company competing with OpenAI and Anthropic in the LLM space"
-        )
 
         collected = await collector.collect(
             team_info_aggregate=team_info,
-            company_info=company_info,
         )
         
         # === Store in Knowledge Base ===

@@ -9,6 +9,9 @@ from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
 from dependency_injector.wiring import Provide, inject
 
+from ai_market_analyst.collector.domain.linkedin_search_tool_interface import (
+    LinkedInSearchToolInterface,
+)
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
     RelevantResultTracker,
 )
@@ -28,9 +31,10 @@ logger = logging.getLogger(__name__)
 
 class AgenticCollector(Collector):
     """
-    A collector implementation that uses a single central agent with two tools:
+    A collector implementation that uses a single central agent with tools:
     1. tavily_search - Search for news (with built-in filtering and deduplication)
-    2. mark_as_relevant - Mark a result as relevant for competitive intelligence
+    2. linkedin_search - Search LinkedIn posts from competitor company pages (if enabled)
+    3. mark_as_relevant - Mark a result as relevant for competitive intelligence
     """
     
     @inject
@@ -41,16 +45,21 @@ class AgenticCollector(Collector):
         days_back: int = Provide["config.collector_number_of_days_back"],
         relevance_threshold: float = Provide["config.collector_relevance_threshold"],
         expert_input: Optional[ExpertInput] = Provide["expert_input"],
-        company_info: Optional[CompanyInfo] = Provide["company_info"]
+        company_info: Optional[CompanyInfo] = Provide["company_info"],
+        linkedin_search_tool: Optional[LinkedInSearchToolInterface] = Provide["linkedin_search_tool"],
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
+        self._days_back = days_back
         self._relevance_threshold = relevance_threshold
         self._days_back = days_back
         tavily_api_key: str = os.getenv("TAVILY_API_KEY")
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
         self._expert_input = expert_input
         self._company_info = company_info
+        
+        # LinkedIn tool is created via factory - handles provider selection and config
+        self._linkedin_search_tool: Optional[LinkedInSearchToolInterface] = linkedin_search_tool
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
@@ -110,6 +119,35 @@ class AgenticCollector(Collector):
                 reason=reason,
             )
 
+        tools = [tavily_search, mark_as_relevant]
+
+        if self._linkedin_search_tool is not None:
+            @tool
+            async def linkedin_search(company_name: str, max_results: int = 5) -> str:
+                """
+                Search for recent LinkedIn posts from a competitor company page.
+                
+                Use this to find announcements, product updates, and news directly from
+                competitor LinkedIn pages. This is useful for finding information that
+                may not appear in news articles.
+                
+                Args:
+                    company_name: The name of the competitor company (e.g., "Asana", "Monday.com")
+                    max_results: Maximum number of posts to return (default: 5)
+                    
+                Returns:
+                    JSON string containing LinkedIn posts with title, url, content, and author.
+                """
+                output = await self._linkedin_search_tool.search(company_name, max_results)
+                return json.dumps({
+                    "company_name": output.company_name,
+                    "company_url": output.company_url,
+                    "results": [r.model_dump() for r in output.results],
+                    "error": output.error,
+                }, indent=2)
+            
+            tools.append(linkedin_search)
+
         return Agent(
             model=AzureOpenAI(
                 id=self._azure_openai_model_id,
@@ -119,20 +157,25 @@ class AgenticCollector(Collector):
                 reasoning_effort="medium",
             ),
             instructions=instructions,
-            tools=[tavily_search, mark_as_relevant],
+            tools=tools,
             markdown=False,
             reasoning=True,
             reasoning_min_steps=5,
         )
 
     def _build_system_prompt(self) -> str:
-        return """You are a competitive intelligence collector agent.
+        linkedin_section = ""
+        if self._linkedin_search_tool is not None:
+            linkedin_section = """
+2. **linkedin_search**: Search for recent posts from a competitor's LinkedIn company page. Use this to find announcements and updates directly from competitors."""
+
+        return f"""You are a competitive intelligence collector agent.
 
 Your task is to gather relevant news about competitors based on the strategic topics provided.
 
 You have access to the following tools:
-1. **tavily_search**: Search for news articles about competitors. Results are automatically filtered to remove social media sites and duplicate URLs.
-2. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
+1. **tavily_search**: Search for news articles about competitors. Results are automatically filtered to remove social media sites and duplicate URLs.{linkedin_section}
+3. **mark_as_relevant**: Mark a result as relevant (call this for each relevant result)
 
 What to do (do all of this before responding):
 - Make a step by step plan for what you are going to do, and mark it off when you are done with each step (do not respond until all items on your list are marked off)
@@ -144,7 +187,7 @@ What to do (do all of this before responding):
    - A reason explaining the competitive implication (threat/opportunity) and why this is considered relevant
    - The relevant topics
 
-RELEVANCE CRITERIA - Only mark as relevant if the article contains:
+RELEVANCE CRITERIA - Only mark as relevant if the article/post contains:
 - Pricing changes or new pricing strategies
 - Product launches, updates, or discontinuations
 - Partnerships, acquisitions, or market expansions
@@ -195,6 +238,8 @@ Only respond after you have completed all the steps in the workflow."""
         team_info_aggregate: TeamInfoAggregate,
     ) -> CollectedInformation:
         self._tavily_search_tool.clear_seen_urls()
+        if self._linkedin_search_tool:
+            self._linkedin_search_tool.clear_seen_urls()
         
         tracker = RelevantResultTracker()
         

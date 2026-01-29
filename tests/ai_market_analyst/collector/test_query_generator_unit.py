@@ -5,6 +5,8 @@ These tests demonstrate how to inject a mock agent for testing without making re
 """
 from typing import Optional
 
+from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.query_generator import QueryGenerator
+from ai_market_analyst.domain.data.topic import Topic
 import pytest
 
 from ai_market_analyst.collector import QueryGenerator

@@ -23,7 +23,7 @@ class WorkpathTeamParser(TeamDataParser):
         Returns:
             List[TeamInfo]: List of parsed team information
         """
-        with open(self.yaml_file_path, 'r') as file:
+        with open(self.yaml_file_path, 'r', encoding='utf-8') as file:
             data = yaml.load(file, Loader=RubyCompatibleLoader)
 
         teams = []
