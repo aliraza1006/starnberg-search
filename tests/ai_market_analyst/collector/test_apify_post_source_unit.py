@@ -2,8 +2,8 @@ import pytest
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
 
-from ai_market_analyst.collector.linkedin.apify_post_source import ApifyLinkedInPostSource
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPost
+from ai_market_analyst.collector.implementation.linkedin.apify_post_source import ApifyLinkedInPostSource
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPost
 
 
 class FakeHttpClient:

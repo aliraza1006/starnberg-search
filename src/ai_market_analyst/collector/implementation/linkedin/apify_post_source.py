@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Protocol
 
 import httpx
 
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPost, LinkedInPostSource
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPost, LinkedInPostSource
 
 
 class HttpClient(Protocol):

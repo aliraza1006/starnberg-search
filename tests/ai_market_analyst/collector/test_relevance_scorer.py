@@ -36,6 +36,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=75.0,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None
             )
             
             team_info = TeamInfoAggregate(
@@ -123,6 +124,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=70.0,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None,
             )
             
             team_info = TeamInfoAggregate(
@@ -216,6 +218,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=80.0,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None,
             )
             
             team_info = TeamInfoAggregate(
@@ -299,6 +302,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=75.0,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None,
             )
             
             team_info = TeamInfoAggregate(
@@ -332,6 +336,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=60.0,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None,
             )
             
             team_info = TeamInfoAggregate(
@@ -409,6 +414,7 @@ class TestAgenticCollectorWithRelevanceScoring:
                 relevance_threshold=threshold,
                 expert_input=None,
                 company_info=None,
+                linkedin_search_tool=None,
             )
             
             assert collector._relevance_threshold == threshold

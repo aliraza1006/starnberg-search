@@ -1,7 +1,7 @@
 import pytest
 
 from ai_market_analyst.collector.domain.search_client import SearchResult
-from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+from ai_market_analyst.collector.implementation.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
 
 
 class FakeSearchClient:

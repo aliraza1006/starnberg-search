@@ -1,13 +1,12 @@
 import logging
-import os
 import re
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from ai_market_analyst.collector.domain.search_client import SearchClient, SearchResult
-from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPostSource
-from ai_market_analyst.collector.linkedin.post_to_search_result_adapter import convert_posts_to_search_results
+from ai_market_analyst.collector.domain.search_client import SearchResult
+from ai_market_analyst.collector.implementation.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPostSource
+from ai_market_analyst.collector.implementation.linkedin.post_to_search_result_adapter import convert_posts_to_search_results
 
 logger = logging.getLogger(__name__)
 

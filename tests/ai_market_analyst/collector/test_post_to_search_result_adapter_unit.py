@@ -1,8 +1,7 @@
-import pytest
 from datetime import datetime, timezone
 
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPost
-from ai_market_analyst.collector.linkedin.post_to_search_result_adapter import (
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPost
+from ai_market_analyst.collector.implementation.linkedin.post_to_search_result_adapter import (
     convert_posts_to_search_results,
 )
 

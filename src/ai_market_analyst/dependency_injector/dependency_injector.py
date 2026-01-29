@@ -78,6 +78,10 @@ class TenantContainer(containers.DeclarativeContainer):
         azure_openai_model_id=config.azure_openai_model_id,
     )
 
+    linkedin_search_tool = providers.Singleton(
+        "ai_market_analyst.dependency_injector.linkedin_search_tool_factory.create_linkedin_search_tool",
+    )
+
     collector = providers.Singleton(
         "ai_market_analyst.collector.implementation.agentic_tavily_implementation.agentic_collector.AgenticCollector",
     )
@@ -145,11 +149,7 @@ Competitors:
 - 15Five
 - Asana
 - Monday.com
-- ClickUp"""
-    container = TenantContainer(
-        tenant_config=tenant_config,
-        company_info=CompanyInfo(name=tenant_id, strategy=""),
-        expert_input=ExpertInput(guidelines=expert_guidelines),
+- ClickUp"""),
     )
     
     return container

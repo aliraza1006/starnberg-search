@@ -8,11 +8,15 @@ extended to support other providers.
 import os
 from typing import Optional
 
-from ai_market_analyst.collector.linkedin.linkedin_search_tool_interface import LinkedInSearchToolInterface
+from dependency_injector.wiring import Provide, inject
+
+from ai_market_analyst.collector.domain.linkedin_search_tool_interface import LinkedInSearchToolInterface
+from ai_market_analyst.collector.implementation.linkedin.apify_linkedin_search_tool import ApifyLinkedInSearchTool
 
 
+@inject
 def create_linkedin_search_tool(
-    days_back: int = 7,
+    days_back: int = Provide["config.collector_number_of_days_back"],
     limit_per_source: Optional[int] = None,
     deep_scrape: Optional[bool] = None,
 ) -> Optional[LinkedInSearchToolInterface]:
@@ -46,7 +50,6 @@ def create_linkedin_search_tool(
         deep_scrape = os.getenv("LINKEDIN_DEEP_SCRAPE", "false").lower() in ("1", "true", "yes")
 
     if provider == "apify":
-        from ai_market_analyst.collector.linkedin.apify_linkedin_search_tool import ApifyLinkedInSearchTool
         return ApifyLinkedInSearchTool(
             days_back=days_back,
             limit_per_source=limit_per_source,

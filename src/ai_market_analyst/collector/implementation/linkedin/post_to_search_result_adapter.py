@@ -1,7 +1,7 @@
 from typing import List
 
 from ai_market_analyst.collector.domain.search_client import SearchResult
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPost
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPost
 
 
 def convert_posts_to_search_results(posts: List[LinkedInPost]) -> List[SearchResult]:

@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 @pytest.mark.asyncio
 async def test_resolve_single_competitor_url():
     """Test resolving a LinkedIn company URL for a known competitor."""
-    from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+    from ai_market_analyst.collector.implementation.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
     from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client import TavilySearchClient
 
     search_client = TavilySearchClient(days_back=30)
@@ -40,7 +40,7 @@ async def test_resolve_single_competitor_url():
 async def test_fetch_posts_from_single_company():
     """Test fetching LinkedIn posts from a single company URL."""
     from datetime import datetime, timedelta, timezone
-    from ai_market_analyst.collector.linkedin.apify_post_source import ApifyLinkedInPostSource
+    from ai_market_analyst.collector.implementation.linkedin.apify_post_source import ApifyLinkedInPostSource
 
     post_source = ApifyLinkedInPostSource()
     scrape_until = datetime.now(timezone.utc) - timedelta(days=7)
@@ -66,12 +66,12 @@ async def test_fetch_posts_from_single_company():
 @pytest.mark.asyncio
 async def test_full_linkedin_collector_flow():
     """Test the full LinkedIn collector flow: names -> URLs -> posts -> SearchResults."""
-    from ai_market_analyst.collector.linkedin.linkedin_post_collector import (
+    from ai_market_analyst.collector.implementation.linkedin.linkedin_post_collector import (
         LinkedInPostCollector,
         parse_competitor_names_from_guidelines,
     )
-    from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
-    from ai_market_analyst.collector.linkedin.apify_post_source import ApifyLinkedInPostSource
+    from ai_market_analyst.collector.implementation.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+    from ai_market_analyst.collector.implementation.linkedin.apify_post_source import ApifyLinkedInPostSource
     from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client import TavilySearchClient
 
     guidelines = """Track competitor news/updates for:

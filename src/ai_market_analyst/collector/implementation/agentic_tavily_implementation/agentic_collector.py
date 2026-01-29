@@ -8,15 +8,12 @@ from agno.models.azure.openai_chat import AzureOpenAI
 from agno.tools import tool
 from dependency_injector.wiring import Provide, inject
 
+from ai_market_analyst.collector.domain.linkedin_search_tool_interface import (
+    LinkedInSearchToolInterface,
+)
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
     RelevantResultTracker,
 )
-from ai_market_analyst.collector.linkedin import (
-    LinkedInSearchToolInterface,
-    create_linkedin_search_tool,
-)
-
-logger = logging.getLogger(__name__)
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_scorer import (
     RelevanceScorer,
 )
@@ -29,6 +26,7 @@ from ai_market_analyst.domain.data.expert_input import ExpertInput
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
 from ai_market_analyst.domain.interfaces.collector import Collector
 
+logger = logging.getLogger(__name__)
 
 class AgenticCollector(Collector):
     """
@@ -46,7 +44,8 @@ class AgenticCollector(Collector):
         days_back: int = Provide["config.collector_number_of_days_back"],
         relevance_threshold: float = Provide["config.collector_relevance_threshold"],
         expert_input: Optional[ExpertInput] = Provide["expert_input"],
-        company_info: Optional[CompanyInfo] = Provide["company_info"]
+        company_info: Optional[CompanyInfo] = Provide["company_info"],
+        linkedin_search_tool: Optional[LinkedInSearchToolInterface] = Provide["linkedin_search_tool"],
     ):
         self._azure_openai_model_id = azure_openai_model_id
         self._max_results_per_query = max_results_per_query
@@ -58,9 +57,7 @@ class AgenticCollector(Collector):
         self._company_info = company_info
         
         # LinkedIn tool is created via factory - handles provider selection and config
-        self._linkedin_search_tool: Optional[LinkedInSearchToolInterface] = create_linkedin_search_tool(
-            days_back=days_back
-        )
+        self._linkedin_search_tool: Optional[LinkedInSearchToolInterface] = linkedin_search_tool
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")

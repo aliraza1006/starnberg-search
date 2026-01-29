@@ -2,8 +2,8 @@ import pytest
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
-from ai_market_analyst.collector.linkedin.post_source import LinkedInPost
-from ai_market_analyst.collector.linkedin.linkedin_post_collector import (
+from ai_market_analyst.collector.implementation.linkedin.post_source import LinkedInPost
+from ai_market_analyst.collector.implementation.linkedin.linkedin_post_collector import (
     LinkedInPostCollector,
     parse_competitor_names_from_guidelines,
 )
