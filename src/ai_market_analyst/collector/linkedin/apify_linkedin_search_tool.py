@@ -1,38 +1,31 @@
+"""
+Apify-based implementation of the LinkedIn search tool.
+
+This implementation uses:
+- Tavily to resolve company names to LinkedIn URLs
+- Apify to scrape posts from LinkedIn company pages
+"""
 import logging
 import os
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Set
 
-from pydantic import BaseModel, Field
-
 from ai_market_analyst.collector.linkedin.apify_post_source import ApifyLinkedInPostSource
 from ai_market_analyst.collector.linkedin.company_url_resolver import LinkedInCompanyUrlResolver
+from ai_market_analyst.collector.linkedin.linkedin_search_tool_interface import (
+    LinkedInSearchOutput,
+    LinkedInSearchResult,
+    LinkedInSearchToolInterface,
+)
 from ai_market_analyst.collector.linkedin.post_source import LinkedInPostSource
 from ai_market_analyst.collector.implementation.hardcoded_tavily_implementation.tavily_search_client import TavilySearchClient
 
 logger = logging.getLogger(__name__)
 
 
-class LinkedInSearchResult(BaseModel):
-    """A single LinkedIn post result."""
-    title: str
-    url: str
-    content: str
-    author: Optional[str] = None
-    published_date: Optional[str] = None
-
-
-class LinkedInSearchOutput(BaseModel):
-    """Output schema for the LinkedIn Search tool."""
-    results: List[LinkedInSearchResult]
-    company_name: str
-    company_url: Optional[str] = None
-    error: Optional[str] = None
-
-
-class LinkedInSearchTool:
+class ApifyLinkedInSearchTool(LinkedInSearchToolInterface):
     """
-    Tool for searching LinkedIn posts from competitor company pages.
+    LinkedIn search tool implementation using Apify for scraping.
     
     Uses Tavily to resolve company names to LinkedIn URLs, then Apify to scrape posts.
     """

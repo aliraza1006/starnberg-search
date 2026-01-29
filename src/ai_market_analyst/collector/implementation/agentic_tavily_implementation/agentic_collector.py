@@ -20,8 +20,9 @@ from ai_market_analyst.collector.implementation.agentic_tavily_implementation.to
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.relevance_filter_tool import (
     RelevantResultTracker,
 )
-from ai_market_analyst.collector.implementation.agentic_tavily_implementation.tools.linkedin_search_tool import (
-    LinkedInSearchTool,
+from ai_market_analyst.collector.linkedin import (
+    LinkedInSearchToolInterface,
+    create_linkedin_search_tool,
 )
 
 logger = logging.getLogger(__name__)
@@ -51,14 +52,11 @@ class AgenticCollector(Collector):
         self._tavily_search_tool = TavilySearchTool(api_key=tavily_api_key, days_back=days_back)
         self._expert_input = expert_input
         self._company_info = company_info
-        self._linkedin_enabled = os.getenv("LINKEDIN_SCRAPING_ENABLED", "").lower() in ("1", "true", "yes")
-        self._linkedin_search_tool: Optional[LinkedInSearchTool] = None
-        if self._linkedin_enabled:
-            self._linkedin_search_tool = LinkedInSearchTool(
-                days_back=days_back,
-                limit_per_source=int(os.getenv("LINKEDIN_MAX_POSTS_PER_SOURCE", "10")),
-                deep_scrape=os.getenv("LINKEDIN_DEEP_SCRAPE", "false").lower() in ("1", "true", "yes"),
-            )
+        
+        # LinkedIn tool is created via factory - handles provider selection and config
+        self._linkedin_search_tool: Optional[LinkedInSearchToolInterface] = create_linkedin_search_tool(
+            days_back=days_back
+        )
 
     def _create_agent(self, instructions: str, tracker: RelevantResultTracker) -> Agent:
         api_key = os.getenv("AZURE_OPENAI_API_KEY")
@@ -161,7 +159,7 @@ class AgenticCollector(Collector):
 
     def _build_system_prompt(self) -> str:
         linkedin_section = ""
-        if self._linkedin_enabled:
+        if self._linkedin_search_tool is not None:
             linkedin_section = """
 2. **linkedin_search**: Search for recent posts from a competitor's LinkedIn company page. Use this to find announcements and updates directly from competitors."""
 
