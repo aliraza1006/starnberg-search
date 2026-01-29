@@ -4,9 +4,9 @@ Tests for the _send_out_email functionality in NewsletterAgent.
 Tests cover email file creation, content formatting, and edge cases.
 """
 
+
 import pytest
-import tempfile
-from pathlib import Path
+
 from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
 
 

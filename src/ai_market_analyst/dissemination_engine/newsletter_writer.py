@@ -7,15 +7,17 @@
 #
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
-from datetime import datetime
-from ai_market_analyst.domain.data.company_info import CompanyInfo
-from ai_market_analyst.domain.data.collected_information import RelevantInfo
-from ai_market_analyst.domain.data.team_info import TeamInfo
-from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
+
 from agno.agent import Agent
 from agno.models.azure.openai_chat import AzureOpenAI
+
+from ai_market_analyst.domain.data.collected_information import RelevantInfo
+from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.team_info import TeamInfo
+from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 
 
 class NewsletterAgent:
@@ -66,7 +68,7 @@ class NewsletterAgent:
                 final_content=f"Subject: {subject}\n\n{content}"
             ))
             
-            return f"Email sent successfully"
+            return "Email sent successfully"
 
         # Prepare the prompt for the agent
         prompt = await self._prepare_prompt(team, all_info, company_info)
@@ -141,7 +143,7 @@ class NewsletterAgent:
             ])
         
         parts.extend([
-            f"""---
+            """---
             ## Your Task
             1. Analyze the team's topics and interests
             2. Review ALL available information items

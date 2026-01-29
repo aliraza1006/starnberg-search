@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List
+
 from ai_market_analyst.knowledge_base.domain.storage_model import StoredItem
+
 
 class StorageBackend(ABC):
     @abstractmethod

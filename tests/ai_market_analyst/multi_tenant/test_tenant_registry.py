@@ -1,13 +1,13 @@
-import os
-import pytest
 from pathlib import Path
 
+import pytest
+
+from ai_market_analyst.multi_tenant.tenant_config import TenantConfig
 from ai_market_analyst.multi_tenant.tenant_registry import (
     TenantRegistry,
     get_tenant_registry,
     reset_tenant_registry,
 )
-from ai_market_analyst.multi_tenant.tenant_config import TenantConfig
 
 
 @pytest.fixture

@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from ai_market_analyst.info_aggregator.domain.internal_storage import InternalTeamInfoAggregate
 
 

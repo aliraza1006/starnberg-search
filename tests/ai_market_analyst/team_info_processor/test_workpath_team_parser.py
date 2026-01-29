@@ -4,11 +4,12 @@ Pytest tests for WorkpathTeamParser
 Tests the parser's ability to read YAML files and convert them to TeamInfo objects,
 including handling Ruby-tagged YAML exports from Rails.
 """
+
 import pytest
-from pathlib import Path
-from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
-from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
+
 from ai_market_analyst.domain.data.team_info import TeamInfo
+from ai_market_analyst.team_info_processor.domain.team_data_parser import TeamDataParser
+from ai_market_analyst.team_info_processor.implementation.workpath_team_parser import WorkpathTeamParser
 
 
 class TestWorkpathTeamParserInterface:

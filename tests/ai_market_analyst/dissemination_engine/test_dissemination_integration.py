@@ -4,16 +4,16 @@ Integration tests for the dissemination engine workflow.
 Tests cover the complete flow from InfoToBeSentOut to email file creation.
 """
 
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-import tempfile
-from pathlib import Path
-from unittest.mock import Mock, patch, AsyncMock
+
+from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
+from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
+from ai_market_analyst.domain.data.collected_information import RelevanceLogic, RelevantInfo
 from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
-from ai_market_analyst.domain.data.collected_information import RelevantInfo, RelevanceLogic
 from ai_market_analyst.domain.data.team_info import TeamInfo
 from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
-from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
-from ai_market_analyst.dissemination_engine.dissemination_engine import NewsletterDisseminationEngine
 
 
 def create_mock_info_aggregator(teams_by_topic: dict):

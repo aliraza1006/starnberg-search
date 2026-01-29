@@ -1,10 +1,10 @@
 from ai_market_analyst.collector.domain.search_client import SearchClient, SearchResult
 from ai_market_analyst.collector.implementation import (
-    TavilySearchClient,
-    SourceFilter,
+    CollectorImpl,
     QueryGenerator,
     RelevanceEvaluator,
-    CollectorImpl,
+    SourceFilter,
+    TavilySearchClient,
 )
 from ai_market_analyst.collector.implementation.agentic_tavily_implementation import (
     AgenticCollector,

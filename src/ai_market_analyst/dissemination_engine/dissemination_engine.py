@@ -1,15 +1,17 @@
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
-from dependency_injector.wiring import inject, Provide
-from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
-from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
+
+from dependency_injector.wiring import Provide, inject
+
+from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
 from ai_market_analyst.domain.data.company_info import CompanyInfo
+from ai_market_analyst.domain.data.info_to_be_sent_out import InfoToBeSentOut
 from ai_market_analyst.domain.data.team_info_aggregate import TeamInfoAggregate
+from ai_market_analyst.domain.data.team_newsletter import TeamNewsletter
 from ai_market_analyst.domain.interfaces.dissemination_engine import DisseminationEngine
 from ai_market_analyst.domain.interfaces.info_aggregator import InfoAggregator
 from ai_market_analyst.domain.interfaces.team_info_processor import TeamInfoProcessor
-from ai_market_analyst.dissemination_engine.newsletter_writer import NewsletterAgent
 
 
 class NewsletterDisseminationEngine(DisseminationEngine):
