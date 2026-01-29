@@ -128,6 +128,10 @@ class TavilySearchTool:
             # Mark URL as seen
             self._seen_urls.add(url)
             
+            if item.get("score", 0.0) < 0.5:
+                filtered_count += 1
+                continue
+
             results.append(
                 TavilySearchResult(
                     title=item.get("title", ""),
